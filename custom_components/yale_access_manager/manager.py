@@ -49,6 +49,7 @@ class AccessManager(DataUpdateCoordinator[dict]):
         self.history_error = None
         self.history_gap = False
         self.identity_problem = False
+        self.passkey_error = None
         self.problem = False
         self._saved_data = None
         self._cancel_timer = None
@@ -169,7 +170,8 @@ class AccessManager(DataUpdateCoordinator[dict]):
         flags = {"pending_access": any(record["operation"] != "ready" for record in self.accesses.values()),
                  "identity_changed": self.identity_problem, "invalid_link": invalid_links,
                  "history_unavailable": bool(self.history_error), "history_gap": self.history_gap, "cloud_unavailable": bool(self.last_error),
-                 "notification_unconfirmed": any(record.get("lease") and record.get("notification_status") in ("unconfirmed", "failed") for record in self.accesses.values())}
+                 "notification_unconfirmed": any(record.get("lease") and record.get("notification_status") in ("unconfirmed", "failed") for record in self.accesses.values()),
+                 "passkey_setup_failed": self.passkey_error is not None}
         for kind, active in flags.items():
             issue_id = f"{self.entry.entry_id}_{kind}"
             if active:

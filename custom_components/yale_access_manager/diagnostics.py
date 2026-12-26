@@ -5,11 +5,14 @@ from .const import DOMAIN
 
 async def async_get_config_entry_diagnostics(hass, entry):
     manager = entry.runtime_data
-    return {"integration": DOMAIN, "version": "0.3.1", "cloud_polling": True,
+    unlock = getattr(manager, "unlock", None)
+    return {"integration": DOMAIN, "version": "0.4.0", "cloud_polling": True,
             "last_sync": manager.last_sync.isoformat() if manager.last_sync else None,
             "last_error_code": manager.last_error, "history_error_code": manager.history_error,
             "history_gap": manager.history_gap, "supports_schedules": manager.supports_schedules,
             "external_link_count": len(manager.external_links),
+            "passkey_enabled": unlock is not None, "passkey_error_code": manager.passkey_error,
+            "passkey_credential_count": len(unlock.credentials) if unlock else 0,
             "managed_accesses": [{"operation": record["operation"], "linked": bool(record.get("person_unique_id")),
                                   "temporary_lease": bool(record.get("lease")), "notification_status": record.get("notification_status"),
                                   "phase": record.get("operation_info", {}).get("phase"),

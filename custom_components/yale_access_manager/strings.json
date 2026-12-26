@@ -42,12 +42,22 @@
           "bind_person": "Link person",
           "cancel_pending_access": "Cancel pending access",
           "unbind_person": "Unlink person",
-          "end_visit": "End visit"
+          "end_visit": "End visit",
+          "passkey_unlock": "Passkey unlocking"
         }
       },
       "list_accesses": {
         "title": "Accesses",
         "description": "Name | access type | Yale state | operation | access ID\n\n{accesses}\n\nEntries marked read_only belong to the Yale app or another manager. Press Submit to return to the menu."
+      },
+      "passkey_unlock": {
+        "title": "Passkey unlocking",
+        "description": "Enable the Yale Access sidebar panel. Use one trusted HTTPS origin (for example https://ha.example.com) and the main Yale Access Bluetooth lock entity. Owners and guests require an unambiguous person/account link and currently valid Yale access. Android Companion may require opening the panel in Chrome. This does not change PINs or protect other lock controls.",
+        "data": {
+          "passkey_enabled": "Enable passkey unlocking",
+          "passkey_origin": "Canonical HTTPS origin",
+          "bluetooth_entity_id": "Yale Access Bluetooth lock"
+        }
       },
       "update_access": {
         "title": "Choose access to replace or renew",
@@ -152,6 +162,8 @@
     "error": {
       "yale_error": "{error}",
       "invalid_pin": "The PIN must contain 4 to 8 ASCII digits.",
+      "invalid_origin": "Enter an HTTPS origin with a hostname, without credentials, path, query or fragment.",
+      "invalid_bluetooth_lock": "Select the main Yale Access Bluetooth lock for this physical lock, not its secure-mode control.",
       "invalid_name": "Enter a guest name of 1 to 80 characters.",
       "invalid_schedule": "Check the access dates, weekdays and times. The end must be later than the start; temporary access must not already be expired.",
       "unsupported_schedule": "This lock does not support access schedules.",
@@ -246,7 +258,9 @@
               "expired": "Validity ended",
               "deleted": "Deleted",
               "consumed": "Code consumed",
-              "delivery_confirmed": "Receipt confirmed"
+              "delivery_confirmed": "Receipt confirmed",
+              "passkey_unlock_confirmed": "Passkey unlock confirmed",
+              "passkey_unlock_unconfirmed": "Passkey unlock unconfirmed"
             }
           }
         }
@@ -653,6 +667,10 @@
     }
   },
   "issues": {
+    "passkey_setup_failed": {
+      "title": "{lock}: Passkey unlocking unavailable",
+      "description": "Review Yale Access Manager configuration and diagnostics. Access management remains available; passkey unlocking stays disabled until the problem is resolved. Do not delete the journal to attempt recovery."
+    },
     "pending_access": {
       "title": "{lock}: Access operation pending",
       "description": "Open View accesses. Verify the expected PIN and metadata using Resolve pending operation, or explicitly cancel the attempt with its original PIN. Uncertain writes are never replayed."

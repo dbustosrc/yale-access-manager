@@ -156,7 +156,8 @@ class NativeChecks(unittest.IsolatedAsyncioTestCase):
             self.addCleanup(replacement.stop)
         self.entry = SimpleNamespace(entry_id="manager", unique_id="lock", domain=DOMAIN,
                                      data={"lock_id": "lock", "device_id": "device", "august_entry_id": "source"},
-                                     state=ConfigEntryState.LOADED, async_on_unload=lambda callback: None)
+                                     options={}, state=ConfigEntryState.LOADED, title="Test Lock",
+                                     async_on_unload=lambda callback: None, add_update_listener=lambda callback: lambda: None)
         self.store = MemoryStore()
         self.api = SimulatedYale()
         self.manager = AccessManager(self.hass, self.entry, self.api, store=self.store)
@@ -969,8 +970,8 @@ class PackageChecks(unittest.TestCase):
         prefix = f"custom_components/{DOMAIN}/"
         manifest = json.loads(assets[prefix + "manifest.json"])
         self.assertEqual(manifest["domain"], DOMAIN)
-        self.assertEqual(manifest["dependencies"], ["august"])
-        self.assertEqual(manifest["requirements"], [])
+        self.assertEqual(manifest["dependencies"], ["august", "frontend", "panel_custom"])
+        self.assertEqual(manifest["requirements"], ["webauthn==2.7.0"])
         self.assertEqual(json.loads(assets["hacs.json"])["homeassistant"], "2026.9.4")
         services = yaml.safe_load(assets[prefix + "services.yaml"])
         english = json.loads(assets[prefix + "strings.json"])

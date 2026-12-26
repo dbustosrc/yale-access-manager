@@ -4,6 +4,9 @@ Manage Yale Assure Lock 2 keypad access from Home Assistant using the existing
 August OAuth account and the direct Yale/August cloud API. No Seam account is
 required. Existing August and Yale Access Bluetooth lock control stays in place.
 
+Optional **passkey unlocking** adds an integration-owned panel that verifies the
+signed-in user's current Yale access before sending one local Bluetooth unlock.
+
 ## Requirements
 
 - Home Assistant **2026.9.4 or newer** and HACS.
@@ -59,6 +62,75 @@ Open the integration's **Configure/options** button in Devices & services:
 - **End visit** releases a stopped visit while retaining its question cooldown.
 - Editing forms suggest the existing name and schedule, never the existing PIN.
   Action menus filter accesses according to their current operation and state.
+
+## Unlock with a passkey
+
+This feature is **disabled by default**. An administrator opens the integration's
+**Configure → Passkey unlocking**, enables it, enters the canonical HTTPS origin
+(for example `https://ha.example.com`, without a path), and selects the main
+**Yale Access Bluetooth** lock entity. Setup checks the entity's Bluetooth MAC
+against Yale's lock details and rejects August entities, different locks and
+the separate secure-mode control. Access-management forms preserve these settings.
+
+Open **Yale Access** in the sidebar (`/yale-access`). Each user signs in with their
+own Home Assistant account, registers a passkey, and uses **Verify and unlock**.
+Up to ten passkeys per user and lock can be registered; users can revoke their
+own credentials even when their entry access is no longer eligible.
+
+Every request requires one unambiguous chain of identifiers:
+
+`authenticated HA account → linked person → linked Yale access → selected lock`.
+
+The integration reads current Yale access state and lock details both before
+the passkey prompt and after verifying its response. An unlinked account,
+ambiguous linkage, changed Yale identity, inactive/missing access, unresolved
+operation or a request outside its schedule is rejected. Permanent, temporary
+and weekly same-day schedules are supported; recurring access uses the lock's
+reported timezone. Start is inclusive and end is exclusive. Missing or unsupported
+schedule information is rejected. App-created/owner accesses can qualify through
+their existing person linkage without becoming managed. Native HA entity-control
+permissions are also required; administrators receive no schedule bypass.
+
+An active on-demand one-use PIN lease keeps ownership of its existing consumption
+and revocation flow. Passkey unlocking waits until that lease is consumed or ends;
+it cannot bypass the one-use limit by issuing an owner Bluetooth unlock.
+
+The approval binds the user, access, schedule, Bluetooth entity and one operation
+for **60 seconds**. Permission changes or expiry during verification reject it.
+The server requires WebAuthn user presence and user verification, checks the exact
+origin, credential owner and challenge, and consumes each response once. Public
+keys and counters use separate private atomic storage. Private keys, biometric
+data, assertions and challenges are never stored in entity state or logs.
+
+After approval, the integration invokes the existing Bluetooth lock entity once,
+preserving the HA user context. It waits up to **15 seconds** for an unlocked state.
+An accepted service call alone is not reported as physical success. Missing
+confirmation or a transport failure is reported as unconfirmed, without retrying
+or falling back to August. Passkey outcomes appear in the existing access event
+entity. No PIN, guest, schedule or person state is changed by this flow.
+
+### Browser and connectivity requirements
+
+- Use one stable HTTPS hostname with a certificate trusted by the phone. Plain
+  HTTP or a LAN IP address is not supported for this feature. Changing the origin
+  requires registering credentials for the new origin; old credentials remain
+  revocable.
+- The phone/browser chooses fingerprint, face, device credential or another
+  supported passkey authenticator. User verification does not guarantee a specific
+  biometric modality or identify which enrolled fingerprint was used. Synced
+  passkeys can be available on multiple devices.
+- Android Companion's embedded WebView may not expose WebAuthn. Open the same
+  panel in **Chrome** (or another supported browser); no custom Companion build
+  is required. iOS/WebView and physical-device acceptance remain to be verified.
+- Bluetooth executes the unlock locally, but **current authorization requires
+  Yale cloud reads**. Cloud failures deny this new flow; cached schedules do not
+  silently authorize an offline unlock.
+- This control protects its own unlock path. Existing Bluetooth/August controls
+  and their HA permissions continue to operate independently.
+
+No face-recognition automation, notifications, scripts or helpers are installed
+as part of passkey unlocking. A passkey-store validation failure disables only
+this feature and creates a Repair; existing access management remains available.
 
 Permanent, temporary and weekly recurring access are supported. Temporary dates
 use Home Assistant's timezone. Recurring times use the lock's timezone in the
@@ -252,7 +324,7 @@ administrator permissions without modifying Home Assistant.
 ## Development checks
 
 Run `python -B -m unittest discover -s tests -v` inside a Home Assistant 2026.9.4
-environment with its August library installed. CI runs these checks in that
+environment with `yalexs==9.2.13` and `webauthn==2.7.0` installed. CI runs these checks in that
 Home Assistant container and validates the HACS package.
 
 `tools/test_ha.ps1` can send public sources and synthetic checks into an existing
@@ -260,6 +332,11 @@ HA container through SSH/stdin without installing the integration or creating
 remote files. It requires an explicit target and SSH identity. The separate
 `tools/viability_probe.py` is read-only by default; live write tests require the
 lock owner's specific authorization.
+
+Use `-Isolated` for a disposable container based on the running HA image when
+production lacks test dependencies. It installs dependencies only in that
+container, removes it on exit, and does not mount the production configuration.
+`-TestNames test_passkey` selects the affected checks during development.
 
 ## References
 
@@ -269,4 +346,6 @@ lock owner's specific authorization.
 - [Native integration actions](https://developers.home-assistant.io/docs/dev_101_services/)
 - [HACS requirements](https://www.hacs.xyz/docs/publish/integration/)
 
-MIT licensed. Community integration; not affiliated with Yale, August or Assa Abloy.
+MIT licensed, with adapted Apache-2.0 portions documented in the component's
+`NOTICE` and `licenses/Apache-2.0.txt`. Community integration; not affiliated with
+Yale, August or Assa Abloy.

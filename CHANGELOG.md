@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Add optional passkey registration, self-service revocation and verified unlocking in the Yale Access sidebar panel, with English and Spanish messages.
+- Require an authenticated account linked through a person to a current Yale access; validate identity, active state, native permissions and schedule before and after verification, including owner/app-created accesses.
+- Dispatch one unlock only to the configured physical Yale Access Bluetooth lock, rejecting cloud targets and secure-mode controls; distinguish confirmed unlocking from an unconfirmed result without retries or cloud fallback.
+- Bind one-use, expiring WebAuthn approvals to the user, access and target, using private public-key storage and a compatible browser over a configured trusted HTTPS origin.
+- Preserve access-management options and PIN workflows; passkey setup is disabled by default and authorization requires fresh Yale cloud reads.
+- Add synthetic native HA coverage using real WebAuthn registration/assertion fixtures and a disposable-container test mode. Physical passkey/browser/Bluetooth acceptance remains pending.
+
 ## 0.3.1
 
 - Allow renewing a managed temporary access after its schedule expires and Yale stops listing its PIN, through the existing replacement form and action.

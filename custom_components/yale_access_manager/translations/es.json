@@ -42,12 +42,22 @@
           "bind_person": "Vincular persona",
           "cancel_pending_access": "Cancelar acceso pendiente",
           "unbind_person": "Desvincular persona",
-          "end_visit": "Finalizar visita"
+          "end_visit": "Finalizar visita",
+          "passkey_unlock": "Desbloqueo con passkey"
         }
       },
       "list_accesses": {
         "title": "Accesos",
         "description": "Nombre | tipo | estado Yale | operación | ID de acceso\n\n{accesses}\n\nLos accesos read_only pertenecen a la app Yale u otro administrador. Pulsa Enviar para volver al menú."
+      },
+      "passkey_unlock": {
+        "title": "Desbloqueo con passkey",
+        "description": "Habilita el panel Yale Access de la barra lateral. Usa un origen HTTPS de confianza (por ejemplo https://ha.example.com) y la entidad principal de Yale Access Bluetooth. Owners e invitados requieren un vínculo inequívoco con persona/cuenta y acceso Yale vigente. En Android Companion puede ser necesario abrir el panel en Chrome. No cambia los PINs ni protege otros controles de la cerradura.",
+        "data": {
+          "passkey_enabled": "Habilitar desbloqueo con passkey",
+          "passkey_origin": "Origen HTTPS canónico",
+          "bluetooth_entity_id": "Cerradura Yale Access Bluetooth"
+        }
       },
       "update_access": {
         "title": "Elegir acceso para reemplazar o renovar",
@@ -152,6 +162,8 @@
     "error": {
       "yale_error": "{error}",
       "invalid_pin": "El PIN debe tener de 4 a 8 dígitos ASCII.",
+      "invalid_origin": "Introduce un origen HTTPS con nombre de host, sin credenciales, ruta, consulta ni fragmento.",
+      "invalid_bluetooth_lock": "Selecciona la entidad principal de Yale Access Bluetooth de esta cerradura, no el control de modo seguro.",
       "invalid_name": "Introduce un nombre de 1 a 80 caracteres.",
       "invalid_schedule": "Revisa fechas, días y horas. El fin debe ser posterior al inicio y el acceso temporal no puede estar vencido.",
       "unsupported_schedule": "Esta cerradura no admite horarios de acceso.",
@@ -246,7 +258,9 @@
               "expired": "Vigencia terminada",
               "deleted": "Eliminado",
               "consumed": "Código utilizado",
-              "delivery_confirmed": "Recepción confirmada"
+              "delivery_confirmed": "Recepción confirmada",
+              "passkey_unlock_confirmed": "Desbloqueo con passkey confirmado",
+              "passkey_unlock_unconfirmed": "Desbloqueo con passkey sin confirmar"
             }
           }
         }
@@ -653,6 +667,10 @@
     }
   },
   "issues": {
+    "passkey_setup_failed": {
+      "title": "{lock}: Desbloqueo con passkey no disponible",
+      "description": "Revisa la configuración y los diagnósticos de Yale Access Manager. La gestión de accesos sigue disponible; el desbloqueo con passkey permanece deshabilitado hasta resolver el problema. No elimines el diario para intentar recuperar el acceso."
+    },
     "pending_access": {
       "title": "{lock}: Operación de acceso pendiente",
       "description": "Consulta Ver accesos. Verifica el PIN y los datos esperados con Resolver operación pendiente, o cancela explícitamente el intento con su PIN original. Las escrituras inciertas no se repiten."

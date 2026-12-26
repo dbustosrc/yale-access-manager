@@ -9,6 +9,13 @@ permissions:
   contents: read
 
 jobs:
+  frontend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check passkey panel
+        run: node --test tests/test_panel.mjs
+
   hacs:
     runs-on: ubuntu-latest
     steps:
@@ -31,4 +38,4 @@ jobs:
           -e PYTHONDONTWRITEBYTECODE=1
           --entrypoint /bin/sh
           ghcr.io/home-assistant/home-assistant:${{ matrix.homeassistant }}
-          -c 'python3 -m pip install --quiet --no-cache-dir yalexs==9.2.13 && python3 -B -m unittest discover -s tests -v'
+          -c 'python3 -m pip install --quiet --no-cache-dir yalexs==9.2.13 webauthn==2.7.0 && python3 -B -m unittest discover -s tests -v'

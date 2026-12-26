@@ -1,13 +1,13 @@
 {
   "domain": "yale_access_manager",
   "name": "Yale Access Manager",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "documentation": "https://github.com/dbustosrc/yale-access-manager",
   "issue_tracker": "https://github.com/dbustosrc/yale-access-manager/issues",
   "codeowners": ["@dbustosrc"],
   "config_flow": true,
-  "dependencies": ["august"],
-  "requirements": [],
+  "dependencies": ["august", "frontend", "panel_custom"],
+  "requirements": ["webauthn==2.7.0"],
   "integration_type": "device",
   "iot_class": "cloud_polling"
 }

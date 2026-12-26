@@ -1,4 +1,4 @@
-"""Native Yale access management, separate from lock operation."""
+"""Yale access management and optional user-verified Bluetooth unlocking."""
 
 from functools import partial
 
@@ -13,6 +13,8 @@ from homeassistant.helpers import config_validation as cv, device_registry as dr
 from .api import create_api
 from .const import ACCESS_TYPES, CONF_DEVICE, CONF_LOCK, CONF_SOURCE, DOMAIN, AccessError
 from .manager import AccessManager
+from .passkey_api import register_api, remove_unused_panel, setup_panel
+from .unlock import PasskeyUnlock
 
 PLATFORMS = [Platform.SENSOR, Platform.EVENT, Platform.BINARY_SENSOR, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -79,6 +81,7 @@ async def handle_action(hass: HomeAssistant, action: str, call: ServiceCall):
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    register_api(hass)
     schemas = {
         "list_accesses": {vol.Required(CONF_DEVICE): cv.string},
         "create_access": {vol.Required(CONF_DEVICE): cv.string, **ACCESS_FIELDS},
@@ -133,6 +136,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise
     entry.runtime_data = manager
     entry.async_on_unload(manager.close)
+    manager.unlock = None
+    if entry.options.get("passkey_enabled"):
+        try:
+            manager.unlock = PasskeyUnlock(manager)
+            await manager.unlock.load()
+            await setup_panel(hass)
+        except AccessError as exc:
+            if manager.unlock:
+                manager.unlock.close()
+            manager.unlock = None
+            manager.passkey_error = exc.code
+        else:
+            entry.async_on_unload(manager.unlock.close)
+        manager.sync_issues()
+    entry.async_on_unload(entry.add_update_listener(_options_updated))
     # Register this integration's device using the same physical lock identity.
     dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id,
                                           identifiers={("august", entry.data[CONF_LOCK])})
@@ -142,4 +160,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        if getattr(entry.runtime_data, "unlock", None):
+            entry.runtime_data.unlock.close()
+        remove_unused_panel(hass, entry.entry_id)
+    return unloaded
+
+
+async def _options_updated(hass, entry):
+    await hass.config_entries.async_reload(entry.entry_id)

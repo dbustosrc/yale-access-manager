@@ -72,6 +72,42 @@ def records(groups: dict) -> list[dict]:
     return result
 
 
+def require_current_access(pin: dict, now: datetime, timezone_name: str | None) -> None:
+    """Evaluate Yale's supported schedules; loaded alone does not authorize entry."""
+    if pin.get("state") != "loaded":
+        raise AccessError("access_inactive")
+    kind = pin.get("accessType")
+    if kind == "always":
+        return
+    try:
+        fields = dict(part.split("=", 1) for part in pin["accessTimes"].split(";"))
+        if kind == "temporary":
+            if set(fields) != {"DTSTART", "DTEND"}:
+                raise ValueError
+            start, end = (datetime.fromisoformat(fields[key].replace("Z", "+00:00")) for key in ("DTSTART", "DTEND"))
+            if not start.tzinfo or not end.tzinfo or start >= end:
+                raise ValueError
+            allowed = start <= now < end
+        elif kind == "recurring":
+            recurrence = dict(part.split("=", 1) for part in pin["accessRecurrence"].split(";"))
+            if (set(fields) != {"STARTSEC", "ENDSEC"} or set(recurrence) != {"FREQ", "INTERVAL", "BYDAY"}
+                    or recurrence["FREQ"] != "WEEKLY" or recurrence["INTERVAL"] != "1"):
+                raise ValueError
+            days = recurrence["BYDAY"].split(",")
+            start, end = int(fields["STARTSEC"]), int(fields["ENDSEC"])
+            if not days or any(day not in DAYS for day in days) or len(set(days)) != len(days) or not 0 <= start < end < 86400:
+                raise ValueError
+            local = now.astimezone(ZoneInfo(timezone_name))
+            seconds = local.hour * 3600 + local.minute * 60 + local.second
+            allowed = DAYS[local.weekday()] in days and start <= seconds < end
+        else:
+            raise ValueError
+    except (KeyError, ValueError, TypeError, AttributeError, ZoneInfoNotFoundError):
+        raise AccessError("schedule_unverifiable") from None
+    if not allowed:
+        raise AccessError("outside_schedule")
+
+
 def metadata(pin: dict) -> dict:
     """Allowlist public response fields; no PIN, contact details or account IDs."""
     if any(value is not None and not isinstance(value, str) for value in

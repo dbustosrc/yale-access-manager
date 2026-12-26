@@ -1,0 +1,12 @@
+Yale Access Manager
+
+The WebAuthn ceremony structure and browser credential serialization in unlock.py
+and passkey-panel.js are adapted from Home Assistant Protected Actions:
+https://github.com/vlcak/home-assistant-protected-actions
+Revision: 427a1af7c6671d5029a3b926b94c9d5ee2140ccb
+License: Apache License 2.0 (included in licenses/Apache-2.0.txt).
+
+These portions have been modified to enforce existing Yale access linkage and
+schedules, use the native Yale Access Bluetooth entity, and report confirmation
+separately from dispatch. The generic action policies and proposed native Android
+bridge are not included. This project is not endorsed by the upstream authors.

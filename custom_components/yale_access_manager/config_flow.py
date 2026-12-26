@@ -9,6 +9,7 @@ from homeassistant.helpers import device_registry as dr, selector
 from .api import create_api
 from .const import ACCESS_TYPES, CONF_DEVICE, CONF_LOCK, CONF_SOURCE, DAYS, DOMAIN, AccessError
 from .models import form_values
+from .unlock import bluetooth_target, canonical_origin
 
 
 class YaleAccessManagerConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -76,7 +77,33 @@ class AccessOptionsFlow(OptionsFlow):
             return self.async_abort(reason="not_ready")
         return self.async_show_menu(step_id="init", menu_options=["list_accesses", "create_access", "update_access", "bind_person",
                                                                  "disable_access", "enable_access", "reconcile_access", "delete_access",
-                                                                 "cancel_pending_access", "unbind_person", "end_visit"])
+                                                                 "cancel_pending_access", "unbind_person", "end_visit", "passkey_unlock"])
+
+    async def async_step_passkey_unlock(self, user_input=None):
+        options = dict(self.config_entry.options)
+        errors = {}
+        placeholders = {}
+        if user_input is not None:
+            try:
+                enabled = user_input["passkey_enabled"]
+                if enabled:
+                    origin = canonical_origin(user_input.get("passkey_origin", ""))
+                    detail = await self.manager.api.detail(self.manager.lock_id)
+                    bluetooth_target(self.hass, user_input.get("bluetooth_entity_id", ""), detail.get("macAddress"))
+                    options.update(passkey_enabled=True, passkey_origin=origin, bluetooth_entity_id=user_input["bluetooth_entity_id"])
+                else:
+                    options["passkey_enabled"] = False
+                return self.async_create_entry(title="", data=options)
+            except AccessError as exc:
+                errors["base"] = "yale_error" if exc.detail else exc.code
+                placeholders = {"error": exc.detail} if exc.detail else {}
+        return self.async_show_form(step_id="passkey_unlock", errors=errors, description_placeholders=placeholders,
+                                   data_schema=self.add_suggested_values_to_schema(vol.Schema({
+            vol.Required("passkey_enabled", default=options.get("passkey_enabled", False)): selector.BooleanSelector(),
+            vol.Optional("passkey_origin", default=options.get("passkey_origin", "")): selector.TextSelector(),
+            vol.Optional("bluetooth_entity_id"): selector.EntitySelector(selector.EntitySelectorConfig(
+                filter={"domain": "lock", "integration": "yalexs_ble"})),
+        }), {**options, **(user_input or {})}))
 
     async def async_step_list_accesses(self, user_input=None):
         if user_input is not None:
@@ -123,7 +150,7 @@ class AccessOptionsFlow(OptionsFlow):
                     await self.manager.end_visit(person)
                 else:
                     await self.manager.set_enabled(self._access_id, step_id == "enable_access")
-                return self.async_create_entry(title="", data={})
+                return self.async_create_entry(title="", data=dict(getattr(self.config_entry, "options", {})))
             except AccessError as exc:
                 errors["base"] = "yale_error" if exc.detail else exc.code
                 placeholders = {"error": exc.detail} if exc.detail else {}
@@ -183,7 +210,7 @@ class AccessOptionsFlow(OptionsFlow):
         if user_input is not None:
             try:
                 await self.manager.delete(self._access_id, cancellation_pin=user_input["pin"])
-                return self.async_create_entry(title="", data={})
+                return self.async_create_entry(title="", data=dict(getattr(self.config_entry, "options", {})))
             except AccessError as exc:
                 errors["base"] = "yale_error" if exc.detail else exc.code
                 placeholders = {"error": exc.detail} if exc.detail else {}
@@ -212,7 +239,7 @@ class AccessOptionsFlow(OptionsFlow):
         if user_input is not None:
             try:
                 await self.manager.bind_person(self._access_id, user_input["person_entity_id"], user_input.get("notification_entry_id"), clear_notification=user_input.get("clear_notification", False))
-                return self.async_create_entry(title="", data={})
+                return self.async_create_entry(title="", data=dict(getattr(self.config_entry, "options", {})))
             except AccessError as exc:
                 errors["base"] = "yale_error" if exc.detail else exc.code
                 placeholders = {"error": exc.detail} if exc.detail else {}
@@ -277,4 +304,4 @@ class AccessOptionsFlow(OptionsFlow):
                 return await self.async_step_schedule(errors=errors, detail=exc.detail)
             return await self._details(errors=errors, detail=exc.detail)
         self._draft.clear()
-        return self.async_create_entry(title="", data={})
+        return self.async_create_entry(title="", data=dict(getattr(self.config_entry, "options", {})))
