@@ -26,7 +26,7 @@ class YaleAccessManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             device = dr.async_get(self.hass).async_get(user_input[CONF_DEVICE])
             source = self.hass.config_entries.async_get_entry(user_input[CONF_SOURCE])
             ids = [value for domain, value in device.identifiers if domain == "august"] if device else []
-            if (source not in sources or device is None or source.entry_id not in device.config_entries or len(ids) != 1):
+            if (source not in sources or device is None or device.config_entry_id != source.entry_id or len(ids) != 1):
                 errors["base"] = "unknown_device"
             else:
                 await self.async_set_unique_id(ids[0])

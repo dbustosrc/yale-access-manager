@@ -80,7 +80,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     device = dr.async_get(hass).async_get(entry.data[CONF_DEVICE])
     if (source is None or source.domain != "august" or source.state is not ConfigEntryState.LOADED
             or device is None or ("august", entry.data[CONF_LOCK]) not in device.identifiers
-            or source.entry_id not in device.config_entries):
+            or device.config_entry_id != source.entry_id):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="source_unavailable")
     api = None
     try:

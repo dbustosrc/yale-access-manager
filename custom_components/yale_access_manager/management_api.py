@@ -59,6 +59,7 @@ async def handle_management(hass, connection, msg):
 async def snapshot(hass, entry):
     """Only public metadata and stable management IDs; never credentials/PINs."""
     manager = entry.runtime_data
+    unlock = getattr(manager, "unlock", None)
     result = await manager.list_accesses()
     for item in result["accesses"]:
         key = item["access_id"]
@@ -68,11 +69,19 @@ async def snapshot(hass, entry):
         item["renewable"] = key in manager.accesses and manager.can_renew_expired(key)
         item["active_lease"] = bool(record.get("lease"))
         item["visit_open"] = bool(record.get("visit", {}).get("open"))
+        person_id = item.get("person_entity_id")
+        pstate = hass.states.get(person_id) if person_id else None
+        uid = pstate.attributes.get("user_id") if pstate else None
+        item["passkeys"] = (
+            [{"name": cred["name"], "device_type": cred["device_type"], "origin": cred["origin"]}
+             for cred in unlock.list_credentials(uid)]
+            if unlock is not None and uid else []
+        )
     # Stale external links must remain visible so an administrator can unlink.
     present = {v["access_id"] for v in result["accesses"]}
     for key in manager.external_links.keys() - present:
         result["accesses"].append({"access_id": key, "name": key, "state": "not_found", "operation": "read_only",
-            "managed": False, "person_entity_id": manager.person_entity(key), "stale_link": True})
+            "managed": False, "person_entity_id": manager.person_entity(key), "stale_link": True, "passkeys": []})
     result["people"] = [{"value": s.entity_id, "label": f"{s.name} ({s.entity_id})"} for s in hass.states.async_all("person")]
     result["phones"] = [{"value": e.entry_id, "label": e.title, "user_id": e.data.get("user_id")}
                          for e in hass.config_entries.async_entries("mobile_app") if e.state is ConfigEntryState.LOADED]

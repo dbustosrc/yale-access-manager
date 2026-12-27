@@ -348,7 +348,7 @@ class PasskeyChecks(unittest.IsolatedAsyncioTestCase):
         self.entries["source"] = SimpleNamespace(domain="august", entry_id="source", state=ConfigEntryState.LOADED)
         self.hass.data.pop("device_registry", None)
         from homeassistant.helpers import device_registry as dr
-        self.devices["device"] = SimpleNamespace(identifiers={("august", "lock")}, config_entries={"source"})
+        self.devices["device"] = SimpleNamespace(identifiers={("august", "lock")}, config_entry_id="source")
         registry = SimpleNamespace(async_get=self.devices.get, async_get_or_create=Mock())
         self.hass.data[dr.DATA_REGISTRY] = registry
         self.hass.config_entries.async_forward_entry_setups = AsyncMock()
@@ -413,3 +413,42 @@ class PasskeyChecks(unittest.IsolatedAsyncioTestCase):
         flow._draft = {"name": "Test Guest", "pin": "234567", "access_type": "always"}
         result = await flow._apply("details")
         self.assertEqual(result["data"], self.entry.options)
+
+    async def test_device_type_persists_with_legacy_store_compatibility(self):
+        start = await self.unlock.begin("user-1", "register", "My Pixel", device_type="phone")
+        response = self.authenticator.response(start, register=True)
+        await self.unlock.finish("user-1", "register", start["transaction_id"], response, self.context)
+        creds = self.unlock.list_credentials("user-1")
+        self.assertEqual(creds[0]["device_type"], "phone")
+        # Legacy credentials without device_type must remain loadable.
+        stored = self.unlock.store.data["credentials"][creds[0]["credential_id"]]
+        stored.pop("device_type")
+        reloaded = PasskeyUnlock(self.manager, store=self.unlock.store)
+        await reloaded.load()
+        self.assertEqual(reloaded.list_credentials("user-1")[0]["device_type"], "passkey")
+        # USB/NFC transport without internal classifies as hardware security key.
+        second = Authenticator(b"second-passkey")
+        start2 = await reloaded.begin("user-1", "register", "Key", device_type="desktop")
+        resp2 = second.response(start2, register=True)
+        resp2["response"]["transports"] = ["usb", "nfc"]
+        await reloaded.finish("user-1", "register", start2["transaction_id"], resp2, self.context)
+        by_name = {c["name"]: c["device_type"] for c in reloaded.list_credentials("user-1")}
+        self.assertEqual(by_name["Key"], "security_key")
+
+    async def test_status_reports_linked_access_identity_for_linked_user_only(self):
+        linked_conn = SimpleNamespace(user=self.users["user-1"], send_result=Mock(), send_error=Mock(), context=lambda msg: Context(user_id="user-1"))
+        await handle_passkey.__wrapped__(self.hass, linked_conn, {"id": 1, "operation": "status", "entry_id": "manager"})
+        linked_res = linked_conn.send_result.call_args.args[1]
+        self.assertTrue(linked_res["eligible"])
+        self.assertEqual(linked_res["access_name"], "Test Guest")
+        self.assertEqual(linked_res["access_type"], "always")
+        self.assertTrue(linked_res["access_managed"])
+        self.assertEqual(linked_res["access_schedule"]["access_type"], "always")
+        self.assertNotIn("pin", linked_res["access_schedule"])
+        self.assertEqual(linked_res["person_entity_id"], "person.guest")
+
+        unlinked_conn = SimpleNamespace(user=self.users["other"], send_result=Mock(), send_error=Mock(), context=lambda msg: Context(user_id="other"))
+        await handle_passkey.__wrapped__(self.hass, unlinked_conn, {"id": 2, "operation": "status", "entry_id": "manager"})
+        unlinked_res = unlinked_conn.send_result.call_args.args[1]
+        self.assertFalse(unlinked_res["eligible"])
+        self.assertNotIn("access_name", unlinked_res)

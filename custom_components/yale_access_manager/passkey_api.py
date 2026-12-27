@@ -10,7 +10,8 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntryState
 
 from .const import DOMAIN, AccessError
-from .unlock import PANEL_PATH
+from .models import form_values
+from .unlock import DEVICE_TYPES, PANEL_PATH
 
 
 async def setup_panel(hass, current_entry=None, *, exclude_entry_id=None):
@@ -61,6 +62,7 @@ def register_api(hass):
     vol.Required("operation"): vol.In(("locks", "status", "register_begin", "register_finish", "unlock_begin", "unlock_finish", "revoke")),
     vol.Optional("entry_id"): str,
     vol.Optional("name"): vol.All(str, vol.Length(min=1, max=80)),
+    vol.Optional("device_type"): vol.In(DEVICE_TYPES),
     vol.Optional("transaction_id"): vol.All(str, vol.Length(max=128)),
     vol.Optional("credential"): dict,
     vol.Optional("credential_id"): vol.All(str, vol.Length(max=2048)),
@@ -91,12 +93,42 @@ async def handle_passkey(hass, connection, msg):
                 result = {"origin": unlock.origin, "credentials": unlock.list_credentials(user.id)}
                 try:
                     async with unlock.manager.operation_lock:
-                        await unlock.authorize(user.id)
+                        authorized = await unlock.authorize(user.id)
                     result["eligible"] = True
+                    meta = authorized.get("metadata") or {}
+                    access_name = " ".join(filter(None, (meta.get("firstName"), meta.get("lastName")))).strip()
+                    if access_name:
+                        result["access_name"] = access_name
+                    if meta.get("accessType"):
+                        result["access_type"] = meta["accessType"]
+                    result["access_managed"] = authorized["access_id"] in unlock.manager.accesses
+                    if meta:
+                        result["access_schedule"] = form_values(meta)
+                    result["person_entity_id"] = authorized["person_entity_id"]
                 except AccessError as exc:
                     result.update(eligible=False, reason=exc.code)
+                    try:
+                        access_key, record, person_id = unlock.linked_access(user.id)
+                    except AccessError:
+                        pass
+                    else:
+                        meta = record.get("metadata") or {}
+                        access_name = " ".join(filter(None, (meta.get("firstName"), meta.get("lastName")))).strip()
+                        if not access_name:
+                            pstate = hass.states.get(person_id)
+                            access_name = (pstate.attributes.get("friendly_name") if pstate else "") or ""
+                        if access_name:
+                            result["access_name"] = access_name
+                        if meta.get("accessType"):
+                            result["access_type"] = meta["accessType"]
+                        result["access_managed"] = access_key in unlock.manager.accesses
+                        if meta:
+                            result["access_schedule"] = form_values(meta)
+                        result["person_entity_id"] = person_id
             elif operation.endswith("_begin"):
-                result = await unlock.begin(user.id, "register" if operation == "register_begin" else "unlock", msg.get("name", "Passkey"))
+                result = await unlock.begin(
+                    user.id, "register" if operation == "register_begin" else "unlock",
+                    msg.get("name", "Passkey"), device_type=msg.get("device_type"))
             elif operation.endswith("_finish"):
                 result = await unlock.finish(user.id, "register" if operation == "register_finish" else "unlock",
                                              msg.get("transaction_id"), msg.get("credential", {}), connection.context(msg))

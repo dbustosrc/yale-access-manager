@@ -68,6 +68,24 @@ class ManagementChecks(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(base.TEMP["pin"], json.dumps(result))
         self.assertNotIn("access_token", json.dumps(result))
 
+    async def test_snapshot_exposes_only_public_passkey_metadata_per_linked_person(self):
+        key = (await self.call("create_access", base.TEMP))["access_id"]
+        self.hass.states.async_set("person.synthetic", "home", {"friendly_name": "Synthetic Person", "user_id": "user-1", "id": "person-uid-1"})
+        self.manager.accesses[key]["person_unique_id"] = "person-uid-1"
+        self.manager.unlock = SimpleNamespace(list_credentials=lambda uid: (
+            [{"credential_id": "cred-secret-id", "name": "My Phone", "device_type": "phone",
+              "origin": "https://ha.example.test", "public_key": "SECRET_KEY"}]
+            if uid == "user-1" else []
+        ))
+        with patch.object(self.manager, "person_entity", side_effect=lambda k: "person.synthetic" if k == key else None):
+            result = await self.call("snapshot")
+        item = next(i for i in result["accesses"] if i["access_id"] == key)
+        self.assertEqual(item["passkeys"], [{"name": "My Phone", "device_type": "phone", "origin": "https://ha.example.test"}])
+        import json
+        dumped = json.dumps(result)
+        self.assertNotIn("SECRET_KEY", dumped)
+        self.assertNotIn("cred-secret-id", dumped)
+
     async def test_schema_errors_never_echo_a_pin_and_no_unknown_input_is_forwarded(self):
         before = deepcopy(self.api.writes)
         await self.call("create_access", {**base.TEMP,"untrusted_target":"lock.another"})

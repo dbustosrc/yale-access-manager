@@ -585,7 +585,7 @@ class NativeChecks(unittest.IsolatedAsyncioTestCase):
     async def test_setup_entry_and_native_count_entities(self):
         self.entry.state = ConfigEntryState.SETUP_IN_PROGRESS
         self.entries["source"] = SimpleNamespace(domain="august", entry_id="source", state=ConfigEntryState.LOADED)
-        device = SimpleNamespace(id="device", identifiers={("august", "lock")}, config_entries={"source"})
+        device = SimpleNamespace(id="device", identifiers={("august", "lock")}, config_entry_id="source")
         attached = []
         self.hass.data[dr.DATA_REGISTRY] = SimpleNamespace(
             async_get=lambda key: device,

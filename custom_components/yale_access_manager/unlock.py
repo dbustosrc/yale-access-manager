@@ -40,6 +40,9 @@ CEREMONY_SECONDS = 60
 CONFIRM_SECONDS = 15
 MAX_CREDENTIALS = 10
 PANEL_PATH = "yale-access"
+DEVICE_TYPES = ("phone", "tablet", "desktop", "security_key", "passkey")
+CREDENTIAL_REQUIRED_FIELDS = {"user_id", "name", "public_key", "sign_count", "origin"}
+CREDENTIAL_ALLOWED_FIELDS = CREDENTIAL_REQUIRED_FIELDS | {"device_type"}
 
 
 def canonical_origin(value: str) -> str:
@@ -98,8 +101,11 @@ class PasskeyUnlock:
         if not isinstance(data, dict) or set(data) != {"credentials"} or not isinstance(data["credentials"], dict):
             raise AccessError("journal_invalid")
         for key, record in data["credentials"].items():
-            if (not isinstance(record, dict) or set(record) != {"user_id", "name", "public_key", "sign_count", "origin"}
+            if (not isinstance(record, dict)
+                    or not CREDENTIAL_REQUIRED_FIELDS.issubset(record)
+                    or not set(record).issubset(CREDENTIAL_ALLOWED_FIELDS)
                     or any(not isinstance(record[field], str) or not record[field] for field in ("user_id", "name", "public_key", "origin"))
+                    or ("device_type" in record and record["device_type"] not in DEVICE_TYPES)
                     or type(record["sign_count"]) is not int or record["sign_count"] < 0):
                 raise AccessError("journal_invalid")
             try:
@@ -176,7 +182,8 @@ class PasskeyUnlock:
                 "bluetooth_registry_id": target.id}
 
     def list_credentials(self, user_id):
-        return [{"credential_id": key, "name": record["name"], "origin": record["origin"]}
+        return [{"credential_id": key, "name": record["name"], "origin": record["origin"],
+                 "device_type": record.get("device_type", "passkey")}
                 for key, record in self.credentials.items() if record["user_id"] == user_id]
 
     def descriptors(self, user_id):
@@ -184,11 +191,13 @@ class PasskeyUnlock:
                 for key, record in self.credentials.items()
                 if record["user_id"] == user_id and record["origin"] == self.origin]
 
-    async def begin(self, user_id, kind, name="Passkey"):
+    async def begin(self, user_id, kind, name="Passkey", device_type=None):
         async with self.lock, self.manager.operation_lock:
             snapshot = await self.authorize(user_id)
             if kind == "register" and (not name.strip() or len(name) > 80 or any(ord(c) < 32 for c in name)):
                 raise AccessError("invalid_name")
+            if device_type is not None and device_type not in DEVICE_TYPES:
+                device_type = None
             descriptors = self.descriptors(user_id)
             if kind == "register":
                 if len(self.list_credentials(user_id)) >= MAX_CREDENTIALS:
@@ -213,7 +222,8 @@ class PasskeyUnlock:
                             if value["expires"] > time.monotonic() and value["user_id"] != user_id}
             transaction = secrets.token_urlsafe(24)
             self.pending[transaction] = {"user_id": user_id, "kind": kind, "challenge": challenge,
-                                         "snapshot": snapshot, "expires": time.monotonic() + CEREMONY_SECONDS, "name": name.strip()}
+                                         "snapshot": snapshot, "expires": time.monotonic() + CEREMONY_SECONDS,
+                                         "name": name.strip(), "device_type": device_type}
             return {"transaction_id": transaction, "public_key": json.loads(options_to_json(options))}
 
     async def finish(self, user_id, kind, transaction_id, credential, context):
@@ -264,9 +274,17 @@ class PasskeyUnlock:
                     key = bytes_to_base64url(verified.credential_id)
                     if key in self.credentials:
                         raise AccessError("credential_exists")
-                    self.credentials[key] = {"user_id": user_id, "name": transaction["name"],
-                                             "public_key": bytes_to_base64url(verified.credential_public_key),
-                                             "sign_count": verified.sign_count, "origin": self.origin}
+                    record = {"user_id": user_id, "name": transaction["name"],
+                              "public_key": bytes_to_base64url(verified.credential_public_key),
+                              "sign_count": verified.sign_count, "origin": self.origin}
+                    transports = credential.get("response", {}).get("transports") or []
+                    if isinstance(transports, list) and any(t in ("usb", "nfc", "ble") for t in transports) and "internal" not in transports:
+                        resolved_type = "security_key"
+                    else:
+                        resolved_type = transaction.get("device_type")
+                    if resolved_type in DEVICE_TYPES:
+                        record["device_type"] = resolved_type
+                    self.credentials[key] = record
                     await self.save()
                     return {"status": "registered"}
                 return await self.dispatch(snapshot, context)

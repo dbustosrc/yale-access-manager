@@ -6,75 +6,110 @@ import "./management-panel.js";
 
 const words = {
   es: {
-    title: "Yale Access Manager", lock: "Cerradura", refresh: "Actualizar", manage: "Administración", passkeys: "Mis passkeys y apertura",
-    add: "Registrar passkey", unlock: "Verificar y desbloquear", revoke: "Revocar",
-    name: "Nombre de la passkey", defaultName: "Mi teléfono", credentials: "Mis passkeys",
-    empty: "No tienes passkeys registradas para esta cerradura.",
-    noLocks: "El administrador debe habilitar el desbloqueo por passkey en Configurar → Desbloqueo con passkey.",
-    ready: "Tu acceso permite continuar. Se comprobará de nuevo antes de desbloquear.",
-    browser: "Usa la dirección HTTPS configurada en un navegador compatible con passkeys. En Android, abre Chrome si Companion no ofrece esta función.",
-    open: "Abrir dirección segura", waiting: "Esperando la verificación del teléfono…",
+    title: "Yale Access", lock: "Cerradura", refresh: "Actualizar",
+    accesses: "Accesos", passkeys: "Mi acceso", settings: "Ajustes",
+    linkedAccess: "Acceso vinculado", myAccessTitle: "Mi acceso",
+    accessLabel: "Acceso", typeLabel: "Tipo", scheduleLabel: "Horario", pinLabel: "Código PIN",
+    managedBadge: "Administrado", externalBadge: "Solo lectura · Yale",
+    scheduleAlways: "Sin restricción de horario",
+    pinActiveHidden: "Activo · oculto por seguridad",
+    pinInactiveHidden: "Desactivado · oculto por seguridad",
+    pinYaleManaged: "Gestionado en Yale · oculto",
+    type_always: "Permanente", type_temporary: "Temporal", type_recurring: "Semanal",
+    dev_phone: "Teléfono", dev_tablet: "Tableta", dev_desktop: "Computadora",
+    dev_security_key: "Llave de seguridad", dev_passkey: "Passkey",
+    otherOrigin: "Otro origen",
+    add: "Registrar", addToggle: "Añadir passkey", cancel: "Cancelar", unlock: "Verificar y desbloquear", revoke: "Revocar",
+    name: "Nombre del dispositivo", defaultName: "Mi teléfono", credentials: "Mis passkeys",
+    empty: "Aún no tienes passkeys registradas.",
+    noLocks: "Configura una cerradura Yale Access Manager para empezar.",
+    errNameRequired: "Introduce un nombre para esta passkey.",
+    statusReady: "Listo para abrir", statusBlocked: "Acceso no disponible", statusDisabled: "Passkeys desactivadas",
+    statusWaiting: "Esperando verificación…",
+    ready: "Verificación biométrica lista. Los permisos se validan al abrir.",
+    browser: "Abre esta dirección en Chrome o un navegador compatible para usar passkeys.",
+    open: "Abrir dirección segura", waiting: "Confirma con tu huella o rostro en el teléfono…",
     confirmRevoke: "¿Revocar esta passkey?", registered: "Passkey registrada.", revoked: "Passkey revocada.",
     unlocked: "La entidad Bluetooth confirmó que la cerradura está desbloqueada.",
-    unconfirmed: "No se pudo confirmar el desbloqueo. Comprueba el estado de la puerta antes de volver a solicitarlo. No se reintentó por August.",
+    unconfirmed: "No se pudo confirmar el desbloqueo. Comprueba la puerta antes de reintentar.",
     already_unlocked: "La cerradura ya está desbloqueada.",
     canceled: "Verificación cancelada o no disponible. No se envió el desbloqueo.",
     error: "No se pudo completar la operación.",
     access_not_linked: "Tu cuenta y persona no tienen un acceso Yale vinculado a esta cerradura.",
     ambiguous_person: "La vinculación de tu persona es ambigua. Consulta al administrador.",
-    access_inactive: "Tu acceso Yale está desactivado, vencido o ya no está disponible. Consulta al administrador.",
-    outside_schedule: "Estás fuera del día u horario autorizado para tu acceso Yale.",
-    schedule_unverifiable: "No se puede comprobar el horario o la zona horaria del acceso.",
-    access_changed: "El acceso o sus vínculos cambiaron durante la verificación. Solicita una nueva comprobación.",
+    access_inactive: "Tu acceso Yale está desactivado, vencido o no disponible.",
+    outside_schedule: "Estás fuera del día u horario autorizado.",
+    schedule_unverifiable: "No se puede comprobar el horario o la zona horaria.",
+    access_changed: "Los permisos cambiaron durante la verificación. Intenta de nuevo.",
     identity_changed: "La identidad del acceso Yale cambió. Consulta al administrador.",
-    invalid_bluetooth_lock: "La entidad Bluetooth no corresponde a esta cerradura o es el control de modo seguro.",
-    bluetooth_unavailable: "La cerradura Bluetooth no está disponible para desbloquear.",
-    invalid_verification: "La verificación no es válida para esta solicitud y usuario.",
-    verification_expired: "La solicitud de verificación venció. Inicia una nueva.",
-    passkey_required: "Registra una passkey antes de solicitar el desbloqueo.",
-    credential_exists: "Esta passkey ya está registrada.", credential_limit: "Puedes registrar hasta 10 passkeys por usuario y cerradura.",
-    unlock_not_ready: "El desbloqueo con passkey no está habilitado o la integración se está recargando.",
-    operation_pending: "Existe una operación de acceso sin resolver. Consulta al administrador.",
-    active_code_lease: "Hay un código de un solo uso activo para este acceso. Espera a que se consuma o finalice antes de usar la passkey.",
+    invalid_bluetooth_lock: "La entidad Bluetooth no corresponde a esta cerradura.",
+    bluetooth_unavailable: "La cerradura Bluetooth no está disponible.",
+    invalid_verification: "La verificación no es válida para esta solicitud.",
+    verification_expired: "La solicitud venció. Inicia una nueva.",
+    passkey_required: "Registra una passkey para desbloquear desde este dispositivo.",
+    credential_exists: "Esta passkey ya está registrada.",
+    credential_limit: "Máximo 10 passkeys por usuario y cerradura.",
+    unlock_not_ready: "El desbloqueo con passkey está deshabilitado o recargándose.",
+    operation_pending: "Hay una operación pendiente sin resolver.",
+    active_code_lease: "Hay un código temporal activo. Espera a que termine antes de usar passkey.",
     access_denied: "Tu cuenta no tiene permiso para esta operación.",
-    cannot_connect: "No se pudo consultar Yale para verificar los permisos actuales.",
-    rate_limited: "Yale está limitando las consultas. Inténtalo más tarde.",
-    source_auth: "El administrador debe volver a autenticar la cuenta August.",
-    source_unavailable: "La cuenta August no está disponible para comprobar los accesos.",
+    cannot_connect: "No se pudo consultar Yale para validar los permisos.",
+    rate_limited: "Yale está limitando las consultas. Intenta más tarde.",
+    source_auth: "El administrador debe reautenticar la cuenta August.",
+    source_unavailable: "La cuenta August no está disponible.",
   },
   en: {
-    title: "Yale Access Manager", lock: "Lock", refresh: "Refresh", manage: "Administration", passkeys: "My passkeys and unlock", add: "Register passkey",
-    unlock: "Verify and unlock", revoke: "Revoke", name: "Passkey name", defaultName: "My phone",
-    credentials: "My passkeys", empty: "You have no passkeys registered for this lock.",
-    noLocks: "An administrator must enable passkey unlocking in Configure → Passkey unlocking.",
-    ready: "Your access is eligible. It will be checked again before unlocking.",
-    browser: "Use the configured HTTPS address in a browser supporting passkeys. On Android, open Chrome if Companion does not expose this feature.",
-    open: "Open secure address", waiting: "Waiting for phone verification…",
+    title: "Yale Access", lock: "Lock", refresh: "Refresh",
+    accesses: "Accesses", passkeys: "My access", settings: "Settings",
+    linkedAccess: "Linked access", myAccessTitle: "My access",
+    accessLabel: "Access", typeLabel: "Type", scheduleLabel: "Schedule", pinLabel: "PIN code",
+    managedBadge: "Managed", externalBadge: "Read-only · Yale",
+    scheduleAlways: "No schedule restrictions",
+    pinActiveHidden: "Active · hidden for security",
+    pinInactiveHidden: "Disabled · hidden for security",
+    pinYaleManaged: "Managed in Yale · hidden",
+    type_always: "Permanent", type_temporary: "Temporary", type_recurring: "Weekly",
+    dev_phone: "Phone", dev_tablet: "Tablet", dev_desktop: "Computer",
+    dev_security_key: "Security key", dev_passkey: "Passkey",
+    otherOrigin: "Different origin",
+    add: "Register", addToggle: "Add passkey", cancel: "Cancel", unlock: "Verify and unlock", revoke: "Revoke",
+    name: "Device name", defaultName: "My phone", credentials: "My passkeys",
+    empty: "No passkeys registered yet.",
+    noLocks: "Configure a Yale Access Manager lock to get started.",
+    errNameRequired: "Enter a name for this passkey.",
+    statusReady: "Ready to unlock", statusBlocked: "Access unavailable", statusDisabled: "Passkeys disabled",
+    statusWaiting: "Waiting for verification…",
+    ready: "Biometric unlock ready. Access is rechecked before opening.",
+    browser: "Open this address in Chrome or a compatible browser to use passkeys.",
+    open: "Open secure address", waiting: "Confirm with fingerprint or face on your phone…",
     confirmRevoke: "Revoke this passkey?", registered: "Passkey registered.", revoked: "Passkey revoked.",
     unlocked: "The Bluetooth entity confirmed that the lock is unlocked.",
-    unconfirmed: "Unlocking could not be confirmed. Check the door state before another request. No August fallback was attempted.",
+    unconfirmed: "Unlock could not be confirmed. Check the door before retrying.",
     already_unlocked: "The lock is already unlocked.",
-    canceled: "Verification was canceled or unavailable. No unlock was sent.", error: "The operation could not be completed.",
+    canceled: "Verification was canceled or unavailable. No unlock was sent.",
+    error: "The operation could not be completed.",
     access_not_linked: "Your account and person have no Yale access linked to this lock.",
     ambiguous_person: "Your person linkage is ambiguous. Contact the administrator.",
-    access_inactive: "Your Yale access is disabled, expired or no longer available. Contact the administrator.",
-    outside_schedule: "Your Yale access does not permit entry on this day or at this time.",
+    access_inactive: "Your Yale access is disabled, expired or unavailable.",
+    outside_schedule: "Outside your authorized day or schedule.",
     schedule_unverifiable: "The access schedule or lock timezone cannot be verified.",
-    access_changed: "The access or its links changed during verification. Start a new request.",
+    access_changed: "Permissions changed during verification. Try again.",
     identity_changed: "The Yale access identity changed. Contact the administrator.",
-    invalid_bluetooth_lock: "The Bluetooth entity belongs to a different lock or controls secure mode.",
-    bluetooth_unavailable: "The Bluetooth lock is unavailable for unlocking.",
-    invalid_verification: "Verification is invalid for this request and user.",
-    verification_expired: "The verification request expired. Start a new request.",
-    passkey_required: "Register a passkey before requesting an unlock.",
-    credential_exists: "This passkey is already registered.", credential_limit: "Up to 10 passkeys are allowed per user and lock.",
-    unlock_not_ready: "Passkey unlocking is disabled or the integration is reloading.",
-    operation_pending: "An access operation is unresolved. Contact the administrator.",
-    active_code_lease: "A one-use code is active for this access. Wait until it is consumed or finishes before using a passkey.",
+    invalid_bluetooth_lock: "The Bluetooth entity does not match this lock.",
+    bluetooth_unavailable: "The Bluetooth lock is unavailable.",
+    invalid_verification: "Verification is invalid for this request.",
+    verification_expired: "The verification request expired. Start a new one.",
+    passkey_required: "Register a passkey to unlock from this device.",
+    credential_exists: "This passkey is already registered.",
+    credential_limit: "Up to 10 passkeys are allowed per user and lock.",
+    unlock_not_ready: "Passkey unlocking is disabled or reloading.",
+    operation_pending: "An access operation is pending.",
+    active_code_lease: "A temporary one-use code is active. Wait until it finishes.",
     access_denied: "Your account is not allowed to perform this operation.",
-    cannot_connect: "Yale could not be reached to verify current permissions.", rate_limited: "Yale is limiting requests. Try later.",
+    cannot_connect: "Could not reach Yale to verify permissions.",
+    rate_limited: "Yale is limiting requests. Try later.",
     source_auth: "An administrator must reauthenticate the August account.",
-    source_unavailable: "The August account is unavailable for checking access permissions.",
+    source_unavailable: "The August account is unavailable.",
   },
 };
 
@@ -105,42 +140,693 @@ function credentialJSON(value, registering) {
   return { id: value.id, rawId: encode(value.rawId), type: value.type, response };
 }
 
+function detectDeviceType() {
+  const ua = typeof navigator !== "undefined" ? String(navigator.userAgent || "") : "";
+  const mobileHint = typeof navigator !== "undefined" ? navigator.userAgentData?.mobile : undefined;
+  if (/ipad|tablet|playbook|silk|(android(?!.*mobile))/i.test(ua)) return "tablet";
+  if (mobileHint === true || /iphone|ipod|android.*mobile|mobile/i.test(ua)) return "phone";
+  if (/windows|macintosh|linux|cros/i.test(ua)) return "desktop";
+  return "passkey";
+}
+
+function formatAccessSchedule(info, zone, lang, t) {
+  const sched = info?.access_schedule || {};
+  const kind = info?.access_type || sched.access_type;
+  if (!kind) return "—";
+  if (kind === "always") return t.scheduleAlways;
+  if (kind === "temporary") {
+    if (sched.starts_at && sched.ends_at) {
+      try {
+        const start = new Date(sched.starts_at);
+        const end = new Date(sched.ends_at);
+        if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
+          const dFmt = new Intl.DateTimeFormat(lang, { month: "short", day: "numeric", timeZone: zone || undefined });
+          const tFmt = new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone || undefined });
+          const sd = dFmt.format(start);
+          const ed = dFmt.format(end);
+          return sd === ed ? `${sd} · ${tFmt.format(start)}–${tFmt.format(end)}` : `${sd} ${tFmt.format(start)} – ${ed} ${tFmt.format(end)}`;
+        }
+      } catch { /* fallback below */ }
+    }
+    return t.type_temporary;
+  }
+  if (kind === "recurring") {
+    if (sched.start_time && sched.end_time) {
+      const order = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+      const picked = order.filter(d => (sched.weekdays || []).includes(d));
+      try {
+        const dayFmt = new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" });
+        const dayText = picked.length === 7
+          ? t.type_recurring
+          : picked.length
+            ? picked.map(d => dayFmt.format(new Date(Date.UTC(2026, 0, 5 + order.indexOf(d))))).join(", ")
+            : t.type_recurring;
+        return `${dayText} · ${sched.start_time.slice(0, 5)}–${sched.end_time.slice(0, 5)}`;
+      } catch {
+        return `${picked.join(", ") || t.type_recurring} · ${sched.start_time.slice(0, 5)}–${sched.end_time.slice(0, 5)}`;
+      }
+    }
+    return t.type_recurring;
+  }
+  return t[`type_${kind}`] || kind;
+}
+
+function resolveDeviceIcon(credential) {
+  const explicit = credential?.device_type;
+  if (["phone", "tablet", "desktop", "security_key"].includes(explicit)) return explicit;
+  const label = String(credential?.name || "").toLocaleLowerCase();
+  if (/yubikey|fido|usb|nfc|llave|security.?key/.test(label)) return "security_key";
+  if (/ipad|tablet|tab\b/.test(label)) return "tablet";
+  if (/pixel|iphone|galaxy|samsung|oneplus|xiaomi|motorola|phone|teléfono|telefono|móvil|movil|celular|android/.test(label)) return "phone";
+  if (/macbook|imac|laptop|desktop|windows|linux|chromebook|\bpc\b|pc\s|ordenador|computadora|portátil|portatil/.test(label)) return "desktop";
+  return "passkey";
+}
+
+const TEMPLATE = `<style>
+  :host {
+    display: block;
+    container-type: inline-size;
+    min-height: 100%;
+    box-sizing: border-box;
+    font-family: var(--paper-font-body1_-_font-family, system-ui, -apple-system, "Segoe UI", sans-serif);
+    --_bg: var(--primary-background-color, #0e1117);
+    --_surface: var(--card-background-color, #161b24);
+    --_text: var(--primary-text-color, #eef1f7);
+    --_muted: var(--secondary-text-color, #95a0b3);
+    --_accent: var(--primary-color, #4f7cff);
+    --_on-accent: var(--text-primary-color, #ffffff);
+    --_ok: var(--success-color, #2ea06b);
+    --_warn: var(--warning-color, #d99126);
+    --_danger: var(--error-color, #db4f4f);
+
+    /* 6-layer physical elevation stack (-1 recessed -> 0 canvas -> 1 card -> 2 control -> 3 overlay -> 4 modal) */
+    --_layer-well: light-dark(
+      color-mix(in oklab, var(--_text) 5.5%, var(--_bg)),
+      color-mix(in oklab, #000 34%, var(--_bg))
+    );
+    --_layer-1: var(--_surface);
+    --_layer-2: light-dark(
+      #ffffff,
+      color-mix(in oklab, #fff 7%, var(--_surface))
+    );
+    --_layer-2-hover: light-dark(
+      color-mix(in oklab, var(--_text) 3%, #ffffff),
+      color-mix(in oklab, #fff 12%, var(--_surface))
+    );
+    --_surface-soft: light-dark(
+      color-mix(in oklab, var(--_text) 5%, var(--_surface)),
+      color-mix(in oklab, var(--_text) 6%, var(--_surface))
+    );
+    --_surface-hover: var(--_layer-2-hover);
+    --_border: light-dark(
+      color-mix(in oklab, var(--_text) 11%, transparent),
+      color-mix(in oklab, #fff 9%, transparent)
+    );
+    --_border-strong: light-dark(
+      color-mix(in oklab, var(--_text) 20%, transparent),
+      color-mix(in oklab, #fff 16%, transparent)
+    );
+    --_rim-soft: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.07));
+    --_rim-strong: light-dark(rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.12));
+    --_well-top: light-dark(rgb(15 23 42 / 0.09), rgb(0 0 0 / 0.52));
+    --_well-rim: light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.05));
+    --_sh-contact: light-dark(rgb(15 23 42 / 0.09), rgb(0 0 0 / 0.52));
+    --_sh-mid: light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.44));
+    --_sh-far: light-dark(rgb(15 23 42 / 0.11), rgb(0 0 0 / 0.56));
+    --_elev-well: inset 0 2px 4px var(--_well-top), inset 0 1px 1px var(--_well-top), 0 1px 0 var(--_well-rim);
+    --_elev-1: inset 0 1px 0 var(--_rim-soft), 0 1px 2px var(--_sh-contact), 0 6px 16px -4px var(--_sh-mid), 0 14px 28px -12px var(--_sh-far);
+    --_elev-2: inset 0 1px 0 var(--_rim-strong), 0 1px 2px var(--_sh-contact), 0 4px 10px -2px var(--_sh-mid);
+    --_elev-2-hover: inset 0 1px 0 var(--_rim-strong), 0 2px 4px var(--_sh-contact), 0 7px 14px -3px var(--_sh-mid);
+    --_elev-2-active: inset 0 2px 4px var(--_well-top), 0 0 0 transparent;
+    color: var(--_text);
+    background: var(--_bg);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 24px 64px; }
+
+  /* Compact elevated top bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; flex-wrap: wrap; padding-bottom: 20px; margin-bottom: 24px;
+    border-bottom: 1px solid var(--_border);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 1 auto; }
+  .brand-mark {
+    width: 36px; height: 36px; border-radius: 10px; flex: 0 0 auto;
+    display: grid; place-items: center; overflow: hidden;
+    box-shadow: var(--_elev-2);
+  }
+  .brand-mark svg { width: 100%; height: 100%; display: block; }
+  .brand-text { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+  h1 { margin: 0; font-size: 1.18rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
+  .lock-select-wrap { position: relative; display: inline-flex; align-items: center; }
+  .lock-badge {
+    display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px;
+    border-radius: 999px; font-size: 0.84rem; font-weight: 520;
+    color: var(--_muted); background: var(--_layer-well); border: 1px solid var(--_border);
+    box-shadow: var(--_elev-well);
+    max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #lock {
+    font: inherit; font-size: 0.85rem; font-weight: 520; color: var(--_text);
+    background: var(--_layer-2); border: 1px solid var(--_border);
+    box-shadow: var(--_elev-2);
+    border-radius: 999px; min-height: 34px; padding: 5px 12px;
+    cursor: pointer; max-width: 240px; text-overflow: ellipsis;
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  }
+  #lock:hover:not(:disabled) { border-color: var(--_border-strong); background: var(--_layer-2-hover); box-shadow: var(--_elev-2-hover); }
+  #lock:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+
+  /* Segmented view switcher: Layer -1 recessed track + Layer 2 floating pill */
+  #admin-nav {
+    position: relative;
+    display: inline-flex; align-items: center; gap: 3px; padding: 4px;
+    background: var(--_layer-well); border: 1px solid var(--_border);
+    border-radius: 13px; box-shadow: var(--_elev-well);
+    isolation: isolate;
+  }
+  #admin-nav::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    position-anchor: --active-main-tab;
+    inset-block-start: anchor(self-start);
+    inset-block-end: anchor(self-end);
+    inset-inline-start: anchor(self-start);
+    inset-inline-end: anchor(self-end);
+    border-radius: 9px;
+    background: var(--_layer-2);
+    border: 1px solid var(--_border);
+    box-shadow: var(--_elev-2);
+    pointer-events: none;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: inset 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @media (forced-colors: active) {
+      background: Canvas;
+      border: 1px solid Highlight;
+    }
+  }
+  #admin-nav button {
+    position: relative; z-index: 1;
+    display: inline-flex; align-items: center; gap: 7px;
+    font: inherit; font-size: 0.88rem; font-weight: 550;
+    min-height: 36px; padding: 6px 14px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--_muted); cursor: pointer;
+    transition: color 180ms ease;
+  }
+  #admin-nav button:hover { color: var(--_text); }
+  #admin-nav button[aria-pressed="true"] {
+    anchor-name: --active-main-tab;
+    color: var(--_text);
+  }
+  #admin-nav button:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+  .tab-count {
+    font-size: 0.72rem; font-weight: 620; font-variant-numeric: tabular-nums;
+    padding: 1px 6px; border-radius: 999px;
+    background: color-mix(in oklab, var(--_text) 9%, transparent); color: var(--_muted);
+  }
+  @supports not (position-anchor: --active-main-tab) {
+    #admin-nav::before { content: none; }
+    #admin-nav button[aria-pressed="true"] {
+      background: var(--_layer-2); box-shadow: var(--_elev-2);
+    }
+  }
+
+  /* Smooth entry-only view transition (exiting view leaves flow immediately to prevent stacking glitch) */
+  .view-panel {
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity 200ms ease-out, translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @starting-style {
+    .view-panel {
+      opacity: 0;
+      @media (prefers-reduced-motion: no-preference) { translate: 0 6px; }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .view-panel { translate: none; transition-duration: 90ms; }
+  }
+
+  /* Passkey / Unlock workspace */
+  #passkey-view {
+    max-width: 500px; margin: 4px auto 0;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .card {
+    background: var(--_layer-1); border: 1px solid var(--_border);
+    border-radius: 20px; box-shadow: var(--_elev-1);
+  }
+  .hero-card {
+    position: relative; padding: 28px 26px 26px;
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;
+  }
+  .hero-top {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    background: var(--_surface-soft); color: var(--_muted); border: 1px solid var(--_border);
+  }
+  .status-pill::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto;
+  }
+  .status-pill[data-tone="ok"] {
+    background: color-mix(in oklab, var(--_ok) 14%, transparent);
+    border-color: color-mix(in oklab, var(--_ok) 30%, transparent);
+    color: var(--_ok);
+  }
+  .status-pill[data-tone="warn"] {
+    background: color-mix(in oklab, var(--_warn) 14%, transparent);
+    border-color: color-mix(in oklab, var(--_warn) 30%, transparent);
+    color: var(--_warn);
+  }
+  .status-pill[data-tone="danger"] {
+    background: color-mix(in oklab, var(--_danger) 13%, transparent);
+    border-color: color-mix(in oklab, var(--_danger) 28%, transparent);
+    color: var(--_danger);
+  }
+  .icon-btn {
+    display: inline-grid; place-items: center; width: 36px; height: 36px;
+    border-radius: 10px; border: 1px solid var(--_border);
+    background: var(--_layer-2); color: var(--_muted); cursor: pointer;
+    box-shadow: var(--_elev-2);
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+  }
+  .icon-btn:hover:not(:disabled) {
+    color: var(--_text); background: var(--_layer-2-hover); border-color: var(--_border-strong); box-shadow: var(--_elev-2-hover);
+    @media (prefers-reduced-motion: no-preference) { transform: translateY(-1px); }
+  }
+  .icon-btn:active:not(:disabled) {
+    box-shadow: var(--_elev-2-active);
+    @media (prefers-reduced-motion: no-preference) { transform: translateY(0.5px); }
+  }
+  .icon-btn:disabled { opacity: 0.45; cursor: default; }
+  .icon-btn:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+
+  .emblem {
+    width: 72px; height: 72px; border-radius: 22px; margin-top: 4px;
+    display: grid; place-items: center; color: var(--_accent);
+    background: color-mix(in oklab, var(--_accent) 12%, var(--_surface));
+    border: 1px solid color-mix(in oklab, var(--_accent) 24%, transparent);
+    box-shadow: 0 8px 24px -10px color-mix(in oklab, var(--_accent) 45%, transparent);
+    transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+  }
+  .emblem[data-tone="ok"] {
+    color: var(--_ok);
+    background: color-mix(in oklab, var(--_ok) 12%, var(--_surface));
+    border-color: color-mix(in oklab, var(--_ok) 26%, transparent);
+    box-shadow: 0 8px 24px -10px color-mix(in oklab, var(--_ok) 45%, transparent);
+  }
+  .emblem[data-tone="danger"] {
+    color: var(--_danger);
+    background: color-mix(in oklab, var(--_danger) 11%, var(--_surface));
+    border-color: color-mix(in oklab, var(--_danger) 24%, transparent);
+    box-shadow: none;
+  }
+  .emblem[data-tone="muted"] {
+    color: var(--_muted); background: var(--_surface-soft);
+    border-color: var(--_border); box-shadow: none;
+  }
+  @keyframes pulse-ring {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.04); opacity: 0.85; }
+  }
+  .emblem[data-busy="true"] {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pulse-ring 1.4s ease-in-out infinite;
+    }
+  }
+
+  #notice {
+    margin: 0; font-size: 0.93rem; line-height: 1.5; color: var(--_muted);
+    max-width: 40ch; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  #notice[data-tone="ok"] { color: var(--_ok); font-weight: 500; }
+  #notice[data-tone="danger"] { color: var(--_danger); font-weight: 500; }
+
+  #content { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+  .origin-card {
+    padding: 14px 16px; border-radius: 14px; text-align: left;
+    background: color-mix(in oklab, var(--_accent) 8%, var(--_surface-soft));
+    border: 1px solid color-mix(in oklab, var(--_accent) 22%, transparent);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  #browser { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--_text); }
+  #secure {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 14px; border-radius: 10px; font-size: 0.86rem; font-weight: 600;
+    text-decoration: none; color: var(--_on-accent); background: var(--_accent);
+    overflow-wrap: anywhere; transition: filter 160ms ease;
+  }
+  #secure:hover { filter: brightness(1.08); }
+  #secure:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    width: 100%; min-height: 50px; padding: 12px 20px;
+    border: 1px solid color-mix(in oklab, #fff 16%, transparent); border-radius: 14px;
+    font: inherit; font-size: 0.96rem; font-weight: 600; letter-spacing: -0.01em;
+    background: var(--_accent); color: var(--_on-accent); cursor: pointer;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 2px 4px var(--_sh-contact), 0 8px 20px -6px color-mix(in oklab, var(--_accent) 55%, transparent);
+    transition: filter 160ms ease, transform 140ms ease, opacity 160ms ease, box-shadow 160ms ease;
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), 0 4px 8px var(--_sh-contact), 0 12px 24px -6px color-mix(in oklab, var(--_accent) 62%, transparent);
+    @media (prefers-reduced-motion: no-preference) { transform: translateY(-1px); }
+  }
+  .btn-primary:active:not(:disabled) {
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.32);
+    @media (prefers-reduced-motion: no-preference) { transform: translateY(0.5px); }
+  }
+  .btn-primary:disabled { opacity: 0.42; cursor: default; box-shadow: none; }
+  .btn-primary:focus-visible { outline: 2px solid var(--_accent); outline-offset: 3px; }
+
+  /* Passkeys list card & My Access summary card */
+  .keys-card { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .access-meta-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  }
+  @container (max-width: 440px) {
+    .access-meta-grid { grid-template-columns: 1fr; }
+  }
+  .access-meta-item {
+    padding: 10px 12px; border-radius: 12px;
+    background: var(--_layer-well); border: 1px solid var(--_border);
+    box-shadow: var(--_elev-well);
+    display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  }
+  .access-meta-label {
+    font-size: 0.72rem; font-weight: 600; color: var(--_muted); letter-spacing: 0.01em;
+  }
+  .access-meta-value {
+    font-size: 0.86rem; font-weight: 560; color: var(--_text); overflow-wrap: anywhere; line-height: 1.35;
+  }
+  .access-origin-badge {
+    font-size: 0.75rem; font-weight: 560; padding: 3px 9px; border-radius: 999px;
+    background: var(--_surface-soft); color: var(--_muted); border: 1px solid var(--_border);
+  }
+  .keys-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .keys-title { display: inline-flex; align-items: center; gap: 8px; }
+  h2 { margin: 0; font-size: 0.96rem; font-weight: 620; letter-spacing: -0.01em; }
+  .count-pill {
+    font-size: 0.76rem; font-weight: 600; font-variant-numeric: tabular-nums;
+    padding: 2px 8px; border-radius: 999px;
+    background: var(--_surface-soft); color: var(--_muted); border: 1px solid var(--_border);
+  }
+  .btn-subtle {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
+    padding: 6px 12px; border-radius: 10px; font: inherit; font-size: 0.84rem; font-weight: 550;
+    background: var(--_layer-2); color: var(--_text); border: 1px solid var(--_border);
+    box-shadow: var(--_elev-2);
+    cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+  }
+  .btn-subtle:hover:not(:disabled) {
+    background: var(--_layer-2-hover); border-color: var(--_border-strong); box-shadow: var(--_elev-2-hover);
+    @media (prefers-reduced-motion: no-preference) { transform: translateY(-1px); }
+  }
+  .btn-subtle:active:not(:disabled) {
+    box-shadow: var(--_elev-2-active);
+    @media (prefers-reduced-motion: no-preference) { transform: translateY(0.5px); }
+  }
+  .btn-subtle:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+  .btn-subtle:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+
+  .add-drawer {
+    display: flex; flex-direction: column; gap: 8px; padding: 12px;
+    border-radius: 14px; background: var(--_layer-well); border: 1px solid var(--_border);
+    box-shadow: var(--_elev-well);
+    opacity: 1; translate: 0 0;
+    transition: opacity 180ms ease-out, translate 180ms ease-out, display 180ms;
+    transition-behavior: allow-discrete;
+  }
+  @starting-style {
+    .add-drawer {
+      opacity: 0;
+      @media (prefers-reduced-motion: no-preference) { translate: 0 -4px; }
+    }
+  }
+  .add-row { display: flex; gap: 8px; align-items: center; }
+  #name {
+    flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 8px 12px;
+    font: inherit; font-size: 0.9rem; color: var(--_text);
+    background: var(--_layer-1); border: 1px solid var(--_border); border-radius: 10px;
+    box-shadow: var(--_elev-well);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+  #name:focus { outline: none; border-color: var(--_accent); }
+  #name[aria-invalid="true"] {
+    border-color: var(--_danger);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--_danger) 18%, transparent);
+  }
+  @keyframes field-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    45% { transform: translateX(5px); }
+    70% { transform: translateX(-3px); }
+    88% { transform: translateX(2px); }
+  }
+  [data-shake="true"] {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: field-shake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+  }
+  .field-error { margin: 0; font-size: 0.8rem; color: var(--_danger); font-weight: 500; }
+  #register {
+    flex: 0 0 auto; min-height: 40px; padding: 8px 16px; border: 0; border-radius: 10px;
+    font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    background: var(--_accent); color: var(--_on-accent);
+    transition: filter 160ms ease, opacity 160ms ease;
+  }
+  #register:hover:not(:disabled) { filter: brightness(1.07); }
+  #register:disabled { opacity: 0.45; cursor: default; }
+  #register:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+
+  #credentials { display: flex; flex-direction: column; }
+  .empty-state { margin: 4px 0; font-size: 0.88rem; color: var(--_muted); }
+  .credential {
+    display: grid; grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto; column-gap: 12px; align-items: center;
+    padding: 12px 0; border-top: 1px solid var(--_border);
+  }
+  .credential:first-child { border-top: 0; padding-top: 4px; }
+  .credential:last-child { padding-bottom: 2px; }
+  .credential::before {
+    content: ""; grid-column: 1; grid-row: 1 / span 2;
+    width: 38px; height: 38px; border-radius: 11px;
+    background: color-mix(in oklab, var(--_accent) 11%, var(--_surface));
+    border: 1px solid color-mix(in oklab, var(--_accent) 22%, transparent);
+    position: relative;
+  }
+  .credential::after {
+    content: ""; grid-column: 1; grid-row: 1 / span 2; justify-self: center; align-self: center;
+    width: 19px; height: 19px; background-color: var(--_accent); pointer-events: none;
+    -webkit-mask: var(--_dev-icon) center / contain no-repeat;
+    mask: var(--_dev-icon) center / contain no-repeat;
+    --_dev-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='15.5' r='4.5'/%3E%3Cpath d='m21 2-9.6 9.6'/%3E%3Cpath d='m15.5 7.5 3 3L22 7l-3-3'/%3E%3C/svg%3E");
+  }
+  .credential[data-device="phone"]::after {
+    --_dev-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='2' width='12' height='20' rx='2.5'/%3E%3Cpath d='M11 18h2'/%3E%3C/svg%3E");
+  }
+  .credential[data-device="tablet"]::after {
+    --_dev-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='2' width='16' height='20' rx='2.5'/%3E%3Cpath d='M11 18h2'/%3E%3C/svg%3E");
+  }
+  .credential[data-device="desktop"]::after {
+    --_dev-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='12' rx='2'/%3E%3Cpath d='M2 20h20'/%3E%3C/svg%3E");
+  }
+  .credential[data-device="security_key"]::after {
+    --_dev-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='7' y='2' width='10' height='6' rx='1'/%3E%3Crect x='5' y='8' width='14' height='14' rx='3'/%3E%3Ccircle cx='12' cy='15' r='2'/%3E%3C/svg%3E");
+  }
+  @media (forced-colors: active) {
+    .credential::before { border: 1px solid CanvasText; }
+    .credential::after { background-color: CanvasText; }
+  }
+  .credential strong {
+    grid-column: 2; grid-row: 1; font-size: 0.92rem; font-weight: 600;
+    overflow-wrap: anywhere; line-height: 1.3;
+  }
+  .credential small {
+    grid-column: 2; grid-row: 2; font-size: 0.78rem; color: var(--_muted);
+    overflow-wrap: anywhere; line-height: 1.3; margin-top: 2px;
+  }
+  .credential small[data-mismatch="true"] { color: var(--_warn); font-weight: 540; }
+  .credential button {
+    grid-column: 3; grid-row: 1 / span 2;
+    font: inherit; font-size: 0.8rem; font-weight: 550; min-height: 32px;
+    padding: 5px 11px; border-radius: 9px; cursor: pointer;
+    background: var(--_layer-2); color: var(--_muted); border: 1px solid var(--_border);
+    box-shadow: var(--_elev-2);
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+  }
+  .credential button:hover:not(:disabled) {
+    color: var(--_danger);
+    background: color-mix(in oklab, var(--_danger) 12%, var(--_layer-2));
+    border-color: color-mix(in oklab, var(--_danger) 30%, transparent);
+    box-shadow: var(--_elev-2-hover);
+    @media (prefers-reduced-motion: no-preference) { transform: translateY(-1px); }
+  }
+  .credential button:active:not(:disabled) {
+    box-shadow: var(--_elev-2-active);
+    @media (prefers-reduced-motion: no-preference) { transform: translateY(0.5px); }
+  }
+  .credential button:disabled { opacity: 0.45; cursor: default; }
+  .credential button:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+
+  @container (max-width: 560px) {
+    main { padding: 14px 14px 48px; }
+    .topbar { padding-bottom: 14px; margin-bottom: 18px; }
+    #admin-nav { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #admin-nav button { justify-content: center; padding: 6px 8px; font-size: 0.84rem; }
+    .hero-card { padding: 22px 18px 20px; }
+    .keys-card { padding: 18px 16px; }
+    .add-row { flex-direction: column; align-items: stretch; }
+  }
+  @media (forced-colors: active) {
+    .card, .status-pill, #admin-nav, .add-drawer, #lock, .btn-subtle, .icon-btn {
+      border: 1px solid CanvasText; box-shadow: none;
+    }
+    .btn-primary, #register, #secure { border: 1px solid ButtonText; }
+    #admin-nav button[aria-pressed="true"] { border: 1px solid Highlight; }
+  }
+</style>
+<main>
+  <header class="topbar">
+    <div class="brand">
+      <ha-menu-button></ha-menu-button>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="8" width="240" height="240" rx="48" fill="#176b63"/>
+          <path d="M88 114V82a40 40 0 0 1 80 0v32" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+          <rect x="65" y="105" width="126" height="108" rx="18" fill="#fff"/>
+          <circle cx="128" cy="145" r="13" fill="#176b63"/>
+          <path d="M128 151v28" stroke="#176b63" stroke-width="12" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1></h1>
+        <span class="lock-select-wrap">
+          <label id="lock-label" class="sr-only" for="lock"></label>
+          <span id="lock-badge" class="lock-badge" hidden></span>
+          <select id="lock"></select>
+        </span>
+      </div>
+    </div>
+    <nav id="admin-nav" hidden>
+      <button id="accesses-tab" type="button" aria-pressed="false">
+        <span id="accesses-tab-label"></span>
+        <span id="access-count" class="tab-count" hidden></span>
+      </button>
+      <button id="passkey-tab" type="button" aria-pressed="false"></button>
+      <button id="settings-tab" type="button" aria-pressed="false"></button>
+    </nav>
+  </header>
+
+  <section id="management" class="view-panel" hidden></section>
+
+  <section id="passkey-view" class="view-panel">
+    <div class="card hero-card">
+      <div class="hero-top">
+        <span id="eligibility" class="status-pill"></span>
+        <button id="refresh" class="icon-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+        </button>
+      </div>
+      <div id="emblem" class="emblem" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"></path>
+          <path d="M14 13.12c0 2.38 0 6.38-1 8.88"></path>
+          <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"></path>
+          <path d="M2 12a10 10 0 0 1 18-6"></path>
+          <path d="M2 16h.01"></path>
+          <path d="M21.8 16c.2-2 .131-5.354 0-6"></path>
+          <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"></path>
+          <path d="M8.65 22c.21-.66.45-1.32.57-2"></path>
+          <path d="M9 6.8a6 6 0 0 1 9 5.2v2"></path>
+        </svg>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div id="content" hidden>
+        <div id="origin-card" class="origin-card" hidden>
+          <p id="browser" hidden></p>
+          <a id="secure" target="_blank" rel="noopener" hidden></a>
+        </div>
+        <button id="unlock" class="btn-primary" type="button"></button>
+      </div>
+    </div>
+
+    <div id="access-card" class="card keys-card" hidden>
+      <div class="keys-head">
+        <div class="keys-title">
+          <h2 id="access-card-title"></h2>
+        </div>
+        <span id="access-origin-badge" class="access-origin-badge" hidden></span>
+      </div>
+      <div id="access-meta-grid" class="access-meta-grid"></div>
+    </div>
+
+    <div id="keys-card" class="card keys-card" hidden>
+      <div class="keys-head">
+        <div class="keys-title">
+          <h2 id="keys-title"></h2>
+          <span id="cred-count" class="count-pill">0</span>
+        </div>
+        <button id="add-toggle" class="btn-subtle" type="button"></button>
+      </div>
+      <div id="add-drawer" class="add-drawer" hidden>
+        <div class="add-row">
+          <label id="name-label" class="sr-only" for="name"></label>
+          <input id="name" maxlength="80" autocomplete="off" aria-invalid="false">
+          <button id="register" type="button"></button>
+        </div>
+        <p id="name-error" class="field-error" hidden></p>
+      </div>
+      <div id="credentials"></div>
+    </div>
+  </section>
+</main>`;
+
 class YalePasskeyPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this.shadowRoot.innerHTML = `<style>
-      :host{display:block;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100%;box-sizing:border-box}
-      main{max-width:900px;margin:auto;padding:24px 20px 48px}header{display:flex;align-items:center;gap:8px}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:28px}
-      label{display:block;margin:18px 0 8px}select,input,button{box-sizing:border-box;font:inherit;min-height:44px;border-radius:8px}
-      select,input{width:100%;padding:10px;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color)}
-      button{padding:10px 16px;margin:12px 8px 0 0;cursor:pointer;background:var(--primary-color);color:var(--text-primary-color,#fff);border:0}
-      button:disabled{opacity:.5;cursor:default}p{line-height:1.5}.message{padding:14px;border:1px solid var(--divider-color);border-radius:8px;white-space:pre-wrap}
-      .credential{padding:12px 0;border-bottom:1px solid var(--divider-color);overflow-wrap:anywhere}small{display:block;color:var(--secondary-text-color)}
-      a{color:var(--primary-color);overflow-wrap:anywhere}[hidden]{display:none!important}
-    </style><main>
-      <header><ha-menu-button></ha-menu-button><h1></h1></header><label id="lock-label" for="lock"></label><select id="lock"></select>
-      <nav id="admin-nav" hidden><button id="manage-tab"></button><button id="passkey-tab"></button></nav>
-      <section id="management" hidden></section><section id="passkey-view">
-      <button id="refresh"></button><p id="notice" class="message" role="status" aria-live="polite"></p>
-      <section id="content" hidden><p id="eligibility"></p><p id="browser" hidden></p><a id="secure" target="_blank" rel="noopener" hidden></a>
-        <button id="unlock"></button><h2></h2><div id="credentials"></div>
-        <label id="name-label" for="name"></label><input id="name" maxlength="80" autocomplete="off"><button id="register"></button>
-      </section></section></main>`;
-    this.$("lock").onchange = () => this.view === "manage" ? this.syncManagement() : this.refresh();
+    this.shadowRoot.innerHTML = TEMPLATE;
+    this.showAddForm = false;
+    this.managementDirty = false;
+    this.$("lock").onchange = () => this.view === "passkeys" ? this.refresh() : this.syncManagement();
     this.$("refresh").onclick = () => this.refresh();
     this.$("register").onclick = () => this.ceremony(true);
     this.$("unlock").onclick = () => this.ceremony(false);
-    this.$("manage-tab").onclick = () => this.selectView("manage");
+    this.$("accesses-tab").onclick = () => this.selectView("accesses");
     this.$("passkey-tab").onclick = () => { this.selectView("passkeys"); this.refresh(); };
+    this.$("settings-tab").onclick = () => this.selectView("settings");
+    this.$("add-toggle").onclick = () => { this.showAddForm = !this.showAddForm; this.clearNameError(); this.renderAddDrawer(); };
+    this.$("name").oninput = () => this.clearNameError();
   }
   $(id) { return this.shadowRoot.getElementById(id); }
   get text() { return words[this._hass?.language?.startsWith("es") ? "es" : "en"]; }
   set hass(value) {
     const changed = this._hass?.user?.id !== value.user?.id;
     this._hass = value;
+    if (this.style && typeof value?.themes?.darkMode === "boolean") {
+      this.style.colorScheme = value.themes.darkMode ? "dark" : "light";
+    }
     if (changed) {
       this.$("management").replaceChildren(); this.management = null;
+      this.managementDirty = false;
+    } else if (this.management) {
+      this.management.syncTheme?.(value);
     }
     this.shadowRoot.querySelector("ha-menu-button").hass = value;
     if (changed && this.isConnected) this.load();
@@ -157,48 +843,119 @@ class YalePasskeyPanel extends HTMLElement {
   message(error) {
     return this.text[error?.code] || error?.message || this.text.error;
   }
+  setTone(element, tone) {
+    if (!element) return;
+    if (tone) element.setAttribute?.("data-tone", tone);
+    else element.removeAttribute?.("data-tone");
+  }
+  clearNameError() {
+    const input = this.$("name");
+    const err = this.$("name-error");
+    input.setAttribute?.("aria-invalid", "false");
+    input.removeAttribute?.("data-shake");
+    input.removeAttribute?.("aria-describedby");
+    if (err) { err.hidden = true; err.textContent = ""; }
+  }
+  flagNameError() {
+    const input = this.$("name");
+    const err = this.$("name-error");
+    input.setAttribute?.("aria-invalid", "true");
+    input.setAttribute?.("aria-describedby", "name-error");
+    input.removeAttribute?.("data-shake");
+    void input.offsetWidth;
+    input.setAttribute?.("data-shake", "true");
+    if (err) { err.textContent = this.text.errNameRequired; err.hidden = false; }
+    input.focus?.();
+  }
   async load() {
     const generation = this.loadGeneration = (this.loadGeneration || 0) + 1;
     this.loading = true;
     const t = this.text;
     this.shadowRoot.querySelector("h1").textContent = t.title;
-    this.shadowRoot.querySelector("h2").textContent = t.credentials;
-    for (const [id, key] of [["lock-label", "lock"], ["refresh", "refresh"], ["register", "add"], ["unlock", "unlock"], ["name-label", "name"]]) this.$(id).textContent = t[key];
+    this.$("keys-title").textContent = t.credentials;
+    this.$("access-card-title").textContent = t.myAccessTitle;
+    for (const [id, key] of [["lock-label", "lock"], ["register", "add"], ["unlock", "unlock"], ["name-label", "name"]]) {
+      this.$(id).textContent = t[key];
+    }
+    this.$("refresh").setAttribute?.("aria-label", t.refresh);
+    this.$("refresh").setAttribute?.("title", t.refresh);
+    this.$("name").placeholder = t.name;
     this.$("name").value = t.defaultName;
     try {
       const result = await this._hass.callWS({ type: "yale_access_manager/passkey", operation: "locks" });
       if (generation !== this.loadGeneration) return;
       this.$("lock").replaceChildren(...result.locks.map(item => new Option(item.name, item.entry_id)));
-      this.view = this._hass.user.is_admin ? "manage" : "passkeys";
+      const single = result.locks.length === 1;
+      this.$("lock").hidden = single || !result.locks.length;
+      const badge = this.$("lock-badge");
+      if (badge) {
+        badge.hidden = !single;
+        badge.textContent = single ? result.locks[0].name : "";
+      }
+      this.view = this._hass.user.is_admin ? "accesses" : "passkeys";
       this.selectView(this.view);
-      if (result.locks.length && this.view !== "manage") await this.refresh();
-      else this.$("notice").textContent = t.noLocks;
-    } catch (error) { if (generation === this.loadGeneration) this.$("notice").textContent = this.message(error); }
-    finally { if (generation === this.loadGeneration) this.loading = false; }
+      if (!result.locks.length) {
+        this.$("notice").textContent = t.noLocks;
+        this.$("eligibility").textContent = t.statusBlocked;
+        this.setTone(this.$("eligibility"), "warn");
+        this.setTone(this.$("emblem"), "muted");
+      } else if (this.view === "passkeys") {
+        await this.refresh();
+      } else {
+        this.$("notice").textContent = "";
+      }
+    } catch (error) {
+      if (generation === this.loadGeneration) {
+        this.$("notice").textContent = this.message(error);
+        this.setTone(this.$("notice"), "danger");
+      }
+    } finally {
+      if (generation === this.loadGeneration) this.loading = false;
+    }
   }
   async refresh() {
     if (this.busy || !this.$("lock").value) return;
     this.syncManagement();
     this.$("content").hidden = true;
+    this.$("access-card").hidden = true;
+    this.$("keys-card").hidden = true;
     try {
       const entryId = this.$("lock").value;
       const accountId = this._hass.user.id;
       const info = await this.api("status", { entry_id: entryId });
       if (entryId !== this.$("lock").value || accountId !== this._hass.user.id) return;
       this.info = info;
-      this.$("notice").textContent = this.info.eligible ? this.text.ready : (this.text[this.info.reason] || this.text.error);
       this.render();
-    } catch (error) { this.$("notice").textContent = this.message(error); }
+      this.updateNotice(this.info.eligible ? this.text.ready : (this.text[this.info.reason] || this.text.error), "");
+    } catch (error) {
+      this.updateNotice(this.message(error), "danger");
+    }
   }
-  selectView(view) {
+  updateNotice(text, tone = "") {
+    this.$("notice").textContent = text;
+    this.setTone(this.$("notice"), tone);
+  }
+  selectView(view, { openAdd = false } = {}) {
     const admin = Boolean(this._hass?.user?.is_admin);
-    this.view = admin ? view : "passkeys";
+    const valid = ["accesses", "passkeys", "settings"].includes(view) ? view : "accesses";
+    this.view = admin ? valid : "passkeys";
+    if (openAdd) this.showAddForm = true;
     this.$("admin-nav").hidden = !admin;
-    this.$("manage-tab").textContent = this.text.manage;
+    this.$("accesses-tab-label").textContent = this.text.accesses;
     this.$("passkey-tab").textContent = this.text.passkeys;
-    this.$("management").hidden = this.view !== "manage";
-    this.$("passkey-view").hidden = this.view === "manage";
+    this.$("settings-tab").textContent = this.text.settings;
+    this.$("accesses-tab").setAttribute?.("aria-pressed", String(this.view === "accesses"));
+    this.$("passkey-tab").setAttribute?.("aria-pressed", String(this.view === "passkeys"));
+    this.$("settings-tab").setAttribute?.("aria-pressed", String(this.view === "settings"));
+    const isMgmt = this.view !== "passkeys";
+    if (!isMgmt) this.management?.clearNotice?.();
+    this.$("management").hidden = !isMgmt;
+    this.$("passkey-view").hidden = isMgmt;
     this.syncManagement();
+    if (isMgmt && this.managementDirty && this.management) {
+      this.managementDirty = false;
+      this.management.load?.();
+    }
   }
   syncManagement() {
     if (!this._hass?.user?.is_admin || !this.$("lock").value) return;
@@ -206,65 +963,184 @@ class YalePasskeyPanel extends HTMLElement {
       this.management = document.createElement("yale-management-panel");
       this.$("management").replaceChildren(this.management);
     }
-    this.management.context = { hass: this._hass, entryId: this.$("lock").value };
+    const mgmtTab = this.view === "settings" ? "settings" : "accesses";
+    this.management.context = {
+      hass: this._hass,
+      entryId: this.$("lock").value,
+      tab: mgmtTab,
+      externalTabs: true,
+      onCount: count => {
+        const badge = this.$("access-count");
+        if (!badge) return;
+        badge.hidden = typeof count !== "number";
+        if (typeof count === "number") badge.textContent = String(count);
+      },
+      onOpenPasskeys: opts => {
+        this.selectView("passkeys", opts || {});
+        this.refresh();
+      },
+    };
   }
   supported() {
     return window.isSecureContext && location.origin === this.info?.origin && Boolean(window.PublicKeyCredential && navigator.credentials?.create && navigator.credentials?.get);
   }
+  renderAddDrawer() {
+    const t = this.text;
+    const supported = this.supported();
+    const canAdd = !this.busy && supported && Boolean(this.info?.eligible);
+    const shouldShow = this.showAddForm || (canAdd && !this.info?.credentials?.length);
+    this.$("add-drawer").hidden = !shouldShow;
+    this.$("add-toggle").textContent = shouldShow ? t.cancel : t.addToggle;
+    this.$("add-toggle").disabled = !canAdd;
+  }
   render() {
     const t = this.text;
-    this.$("content").hidden = false;
-    this.$("eligibility").textContent = this.info.eligible ? t.ready : (t[this.info.reason] || t.error);
     const supported = this.supported();
+    const disabledFeature = !this.info.eligible && this.info.reason === "unlock_not_ready";
+    this.$("content").hidden = false;
+    this.$("keys-card").hidden = disabledFeature && !this.info.credentials.length;
+    const statusText = this.busy ? t.statusWaiting : (this.info.eligible ? t.statusReady : (disabledFeature ? t.statusDisabled : t.statusBlocked));
+    const tone = this.busy ? "" : (this.info.eligible ? "ok" : (disabledFeature ? "" : "danger"));
+    this.$("eligibility").textContent = statusText;
+    this.setTone(this.$("eligibility"), tone);
+    this.setTone(this.$("emblem"), disabledFeature ? "muted" : tone);
+    this.$("emblem").setAttribute?.("data-busy", String(Boolean(this.busy)));
+
+    const accessName = this.info.access_name || "";
+    const typeLabel = this.info.access_type ? (t[`type_${this.info.access_type}`] || "") : "";
+
+    const accessCard = this.$("access-card");
+    if (accessCard) {
+      accessCard.hidden = !accessName;
+      if (accessName) {
+        this.$("access-card-title").textContent = t.myAccessTitle;
+        const originBadge = this.$("access-origin-badge");
+        if (originBadge) {
+          const hasOriginFlag = typeof this.info.access_managed === "boolean";
+          originBadge.hidden = !hasOriginFlag;
+          originBadge.textContent = hasOriginFlag
+            ? (this.info.access_managed ? t.managedBadge : t.externalBadge)
+            : "";
+        }
+        const pinText = this.info.access_managed === false
+          ? t.pinYaleManaged
+          : this.info.reason === "access_inactive"
+            ? t.pinInactiveHidden
+            : t.pinActiveHidden;
+        const scheduleText = formatAccessSchedule(this.info, this._hass?.config?.time_zone, this._hass?.language || "es", t);
+        const grid = this.$("access-meta-grid");
+        grid.replaceChildren();
+        for (const [lbl, val] of [
+          [t.accessLabel, accessName],
+          [t.typeLabel, typeLabel || "—"],
+          [t.scheduleLabel, scheduleText],
+          [t.pinLabel, pinText],
+        ]) {
+          const box = document.createElement("div");
+          box.className = "access-meta-item";
+          const k = document.createElement("span");
+          k.className = "access-meta-label";
+          k.textContent = lbl;
+          const v = document.createElement("span");
+          v.className = "access-meta-value";
+          v.textContent = val;
+          box.append(k, v);
+          grid.append(box);
+        }
+      }
+    }
+
+    const showOriginCard = !supported && Boolean(this.info.origin) && !disabledFeature;
+    this.$("origin-card").hidden = !showOriginCard;
     this.$("browser").textContent = t.browser;
-    this.$("browser").hidden = supported;
+    this.$("browser").hidden = !showOriginCard;
     const secure = this.$("secure");
-    secure.href = this.info.origin + "/yale-access";
-    secure.textContent = t.open + ": " + secure.href;
-    secure.hidden = supported;
+    secure.href = this.info.origin ? this.info.origin + "/yale-access" : "";
+    secure.textContent = t.open;
+    secure.hidden = !showOriginCard;
+
+    this.$("cred-count").textContent = String(this.info.credentials.length);
     const list = this.$("credentials");
     list.replaceChildren();
-    if (!this.info.credentials.length) list.textContent = t.empty;
+    if (!this.info.credentials.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty-state";
+      empty.textContent = t.empty;
+      list.append(empty);
+    }
     for (const credential of this.info.credentials) {
-      const row = document.createElement("div"); row.className = "credential";
+      const row = document.createElement("div");
+      row.className = "credential";
+      const iconKind = resolveDeviceIcon(credential);
+      row.setAttribute?.("data-device", iconKind);
       const label = document.createElement("strong"); label.textContent = credential.name;
-      const origin = document.createElement("small"); origin.textContent = credential.origin;
+      const meta = document.createElement("small");
+      const mismatch = Boolean(this.info.origin && credential.origin && credential.origin !== this.info.origin);
+      if (mismatch) {
+        meta.textContent = `${t.otherOrigin} · ${credential.origin}`;
+        meta.setAttribute?.("data-mismatch", "true");
+      } else {
+        meta.textContent = t[`dev_${iconKind}`] || t.dev_passkey;
+      }
       const button = document.createElement("button"); button.textContent = t.revoke;
       button.disabled = Boolean(this.busy);
       button.onclick = () => this.revoke(credential.credential_id);
-      row.append(label, origin, button); list.append(row);
+      row.append(label, meta, button); list.append(row);
     }
     this.$("lock").disabled = Boolean(this.busy);
     this.$("refresh").disabled = Boolean(this.busy);
     this.$("name").disabled = Boolean(this.busy);
     this.$("register").disabled = Boolean(this.busy) || !supported || !this.info.eligible;
     this.$("unlock").disabled = Boolean(this.busy) || !supported || !this.info.eligible || !this.info.credentials.some(c => c.origin === this.info.origin);
+    this.renderAddDrawer();
   }
   async ceremony(registering) {
     if (this.busy || !this.supported() || !this.info.eligible) return;
+    if (registering && !this.$("name").value.trim()) {
+      this.flagNameError();
+      return;
+    }
     this.busy = true; this.render(); this.abort = new AbortController();
-    this.$("notice").textContent = this.text.waiting;
+    this.updateNotice(this.text.waiting, "");
     let notice;
+    let tone = "";
     try {
-      const start = await this.api(registering ? "register_begin" : "unlock_begin", registering ? { name: this.$("name").value } : {});
+      const start = await this.api(
+        registering ? "register_begin" : "unlock_begin",
+        registering ? { name: this.$("name").value.trim(), device_type: detectDeviceType() } : {},
+      );
       const options = { publicKey: optionsFromJSON(start.public_key), signal: this.abort.signal };
       const credential = registering ? await navigator.credentials.create(options) : await navigator.credentials.get(options);
       const result = await this.api(registering ? "register_finish" : "unlock_finish", { transaction_id: start.transaction_id, credential: credentialJSON(credential, registering) });
       notice = this.text[result.status] || this.text.error;
+      if (["registered", "unlocked", "already_unlocked"].includes(result.status)) {
+        tone = "ok";
+        if (registering) {
+          this.showAddForm = false;
+          this.managementDirty = true;
+        }
+      }
     } catch (error) {
       notice = ["NotAllowedError", "AbortError"].includes(error.name) ? this.text.canceled : this.message(error);
+      tone = "danger";
     } finally {
       this.busy = false; this.abort = null;
-      await this.refresh(); this.$("notice").textContent = notice;
+      await this.refresh();
+      this.updateNotice(notice, tone);
     }
   }
   async revoke(credentialId) {
     if (this.busy || !window.confirm(this.text.confirmRevoke)) return;
     this.busy = true; this.render();
     let notice;
-    try { await this.api("revoke", { credential_id: credentialId }); notice = this.text.revoked; }
-    catch (error) { notice = this.message(error); }
-    finally { this.busy = false; await this.refresh(); this.$("notice").textContent = notice; }
+    let tone = "";
+    try {
+      await this.api("revoke", { credential_id: credentialId });
+      notice = this.text.revoked; tone = "ok";
+      this.managementDirty = true;
+    }
+    catch (error) { notice = this.message(error); tone = "danger"; }
+    finally { this.busy = false; await this.refresh(); this.updateNotice(notice, tone); }
   }
 }
 customElements.define("yale-passkey-panel", YalePasskeyPanel);

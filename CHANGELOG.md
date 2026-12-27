@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+
+- Redesign the unified Yale Access panel with a 6-layer elevation system adapted to Home Assistant light and dark themes, official integration branding, single-row top navigation (`Accesses`, `My access`, `Settings`) for administrators, and a direct personal view for non-administrators.
+- Normalize access card heights with CSS subgrid, add a confirmation-gated header switch for enabling/disabling managed accesses, unify footer button widths, clarify person-link labels (`Link person` vs `Change person` / `Unlink person`), and replace inline banners with a floating top-layer toast that causes zero layout shift.
+- Add client-side form validation with shake feedback, a visual PIN keypad with physical keyboard sync, an editable person combobox with Home Assistant profile avatars, and custom calendar/wheel pickers for temporary and weekly schedules.
+- Persist optional backward-compatible passkey `device_type` icons (phone, tablet, computer, security key), expose read-only passkey device metadata per linked access in administrator views and details, and show linked access schedule metadata (without PIN digits) in `My access`.
+- Replace deprecated `DeviceEntry.config_entries` lookups with `DeviceEntry.config_entry_id` to resolve Home Assistant startup deprecation warnings.
+
 ## 0.6.0
 
 - Provide one integration management page for access lists, creation, replacement/renewal, identity links, activation, deletion and pending-operation recovery, alongside self-service passkeys.

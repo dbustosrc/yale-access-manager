@@ -8,7 +8,9 @@ const source = await readFile(new URL("../custom_components/yale_access_manager/
 const origin = "https://ha.example.test";
 
 class Element {
-  constructor(key = "") { this.key = key; this.value = ""; this.children = []; }
+  constructor(key = "") { this.key = key; this.value = ""; this.children = []; this.attrs = {}; }
+  setAttribute(name, value) { this.attrs[name] = String(value); }
+  removeAttribute(name) { delete this.attrs[name]; }
   replaceChildren(...nodes) {
     this.children = nodes;
     if (this.key === "lock") this.value = nodes[0]?.value || "";
@@ -124,4 +126,132 @@ test("credential names are rendered as text, not HTML", async () => {
   const row = panel.$("credentials").children[0];
   assert.equal(row.children[0].textContent, "<img onerror=alert(1)>");
   assert.equal(row.children[0].innerHTML, undefined);
+});
+
+test("admin opening with locks opens unified accesses view without flashing noLocks notice", async () => {
+  const { panel } = await fixture();
+  panel._hass.user.is_admin = true;
+  await panel.load();
+  assert.equal(panel.view, "accesses");
+  assert.equal(panel.$("admin-nav").hidden, false);
+  assert.equal(panel.$("accesses-tab").attrs["aria-pressed"], "true");
+  assert.equal(panel.$("notice").textContent, "");
+  panel.selectView("settings");
+  assert.equal(panel.view, "settings");
+  assert.equal(panel.$("settings-tab").attrs["aria-pressed"], "true");
+  assert.equal(panel.management.context.tab, "settings");
+  assert.equal(panel.management.context.externalTabs, true);
+  panel.selectView("passkeys");
+  assert.equal(panel.view, "passkeys");
+  assert.equal(panel.$("passkey-tab").attrs["aria-pressed"], "true");
+});
+
+test("my access view displays linked access card with schedule and hidden PIN status", async () => {
+  const { panel, info } = await fixture();
+  panel.style = {};
+  panel.hass = { ...panel._hass, themes: { darkMode: true }, user: { ...panel._hass.user, is_admin: true } };
+  assert.equal(panel.style.colorScheme, "dark");
+  panel.hass = { ...panel._hass, themes: { darkMode: false }, user: { ...panel._hass.user, is_admin: true } };
+  assert.equal(panel.style.colorScheme, "light");
+  await panel.load();
+  assert.equal(panel.$("passkey-tab").textContent, "Mi acceso");
+
+  info.access_name = "Synthetic Guest";
+  info.access_type = "recurring";
+  info.access_managed = true;
+  info.access_schedule = { access_type: "recurring", weekdays: ["MO", "WE"], start_time: "09:00:00", end_time: "13:00:00" };
+  await panel.refresh();
+  assert.equal(panel.$("access-card").hidden, false);
+  assert.equal(panel.$("access-origin-badge").textContent, "Administrado");
+  const values = panel.$("access-meta-grid").children.map(item => item.children[1].textContent);
+  assert.equal(values[0], "Synthetic Guest");
+  assert.equal(values[1], "Semanal");
+  assert.match(values[2], /09:00–13:00/);
+  assert.match(values[3], /oculto por seguridad/);
+});
+
+test("disabled passkeys with empty origin hides secure browser link", async () => {
+  const { panel, info } = await fixture({ eligible: false, supported: false });
+  info.origin = "";
+  info.reason = "unlock_not_ready";
+  info.credentials = [];
+  await panel.refresh();
+  assert.equal(panel.$("secure").hidden, true);
+  assert.equal(panel.$("origin-card").hidden, true);
+});
+
+test("passkey rows assign matching device icon from device_type and legacy name", async () => {
+  const { panel, info } = await fixture();
+  info.credentials = [
+    { credential_id: "c1", name: "Dispositivo A", origin, device_type: "phone" },
+    { credential_id: "c2", name: "MacBook Pro", origin },
+    { credential_id: "c3", name: "YubiKey 5C", origin: "https://old.example.test", device_type: "security_key" },
+  ];
+  await panel.refresh();
+  const rows = panel.$("credentials").children;
+  assert.equal(rows[0].attrs["data-device"], "phone");
+  assert.equal(rows[0].children[1].textContent, "Teléfono");
+  assert.equal(rows[1].attrs["data-device"], "desktop");
+  assert.equal(rows[1].children[1].textContent, "Computadora");
+  assert.equal(rows[2].attrs["data-device"], "security_key");
+  assert.equal(rows[2].children[1].attrs["data-mismatch"], "true");
+  assert.match(rows[2].children[1].textContent, /Otro origen · https:\/\/old\.example\.test/);
+});
+
+test("single lock shows static lock badge without select dropdown, multiple locks show select", async () => {
+  const { panel } = await fixture();
+  assert.equal(panel.$("lock").hidden, true);
+  assert.equal(panel.$("lock").value, "entry");
+  assert.equal(panel.$("lock-badge").hidden, false);
+  assert.equal(panel.$("lock-badge").textContent, "Test lock");
+
+  const origWS = panel._hass.callWS;
+  panel._hass.callWS = async req => req.operation === "locks"
+    ? { locks: [{ entry_id: "entry-1", name: "Front" }, { entry_id: "entry-2", name: "Back" }] }
+    : origWS(req);
+  await panel.load();
+  assert.equal(panel.$("lock").hidden, false);
+  assert.equal(panel.$("lock-badge").hidden, true);
+});
+
+test("live theme change propagates to management child without recreating or reloading it", async () => {
+  const { panel } = await fixture();
+  panel.style = {};
+  panel.hass = { ...panel._hass, themes: { darkMode: true }, user: { ...panel._hass.user, is_admin: true } };
+  await panel.load();
+  const mgmt = panel.management;
+  let synced = null;
+  let loads = 0;
+  mgmt.syncTheme = h => { synced = h.themes.darkMode; };
+  mgmt.load = () => { loads++; };
+
+  panel.hass = { ...panel._hass, themes: { darkMode: false } };
+  assert.equal(panel.style.colorScheme, "light");
+  assert.equal(panel.management, mgmt);
+  assert.equal(synced, false);
+  assert.equal(loads, 0);
+});
+
+test("registering or revoking a passkey invalidates management snapshot upon returning to accesses", async () => {
+  const { panel } = await fixture();
+  panel._hass.user.is_admin = true;
+  await panel.load();
+  let loads = 0;
+  panel.management.load = () => { loads++; };
+
+  panel.selectView("passkeys");
+  await panel.refresh();
+  await panel.ceremony(true);
+  assert.equal(panel.managementDirty, true);
+  assert.equal(loads, 0);
+
+  panel.selectView("accesses");
+  assert.equal(loads, 1);
+  assert.equal(panel.managementDirty, false);
+
+  panel.selectView("passkeys");
+  await panel.revoke("a2V5");
+  assert.equal(panel.managementDirty, true);
+  panel.selectView("accesses");
+  assert.equal(loads, 2);
 });
