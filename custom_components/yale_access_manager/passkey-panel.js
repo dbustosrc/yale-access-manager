@@ -2,9 +2,11 @@
  * 427a1af7c6671d5029a3b926b94c9d5ee2140ccb, Apache-2.0; modified for Yale.
  * See NOTICE and licenses/Apache-2.0.txt. No private keys or biometrics reach HA.
  */
+import "./management-panel.js";
+
 const words = {
   es: {
-    title: "Yale Access · Desbloqueo", lock: "Cerradura", refresh: "Actualizar",
+    title: "Yale Access Manager", lock: "Cerradura", refresh: "Actualizar", manage: "Administración", passkeys: "Mis passkeys y apertura",
     add: "Registrar passkey", unlock: "Verificar y desbloquear", revoke: "Revocar",
     name: "Nombre de la passkey", defaultName: "Mi teléfono", credentials: "Mis passkeys",
     empty: "No tienes passkeys registradas para esta cerradura.",
@@ -41,7 +43,7 @@ const words = {
     source_unavailable: "La cuenta August no está disponible para comprobar los accesos.",
   },
   en: {
-    title: "Yale Access · Unlock", lock: "Lock", refresh: "Refresh", add: "Register passkey",
+    title: "Yale Access Manager", lock: "Lock", refresh: "Refresh", manage: "Administration", passkeys: "My passkeys and unlock", add: "Register passkey",
     unlock: "Verify and unlock", revoke: "Revoke", name: "Passkey name", defaultName: "My phone",
     credentials: "My passkeys", empty: "You have no passkeys registered for this lock.",
     noLocks: "An administrator must enable passkey unlocking in Configure → Passkey unlocking.",
@@ -109,7 +111,7 @@ class YalePasskeyPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>
       :host{display:block;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100%;box-sizing:border-box}
-      main{max-width:640px;margin:auto;padding:24px 20px 48px}header{display:flex;align-items:center;gap:8px}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:28px}
+      main{max-width:900px;margin:auto;padding:24px 20px 48px}header{display:flex;align-items:center;gap:8px}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:28px}
       label{display:block;margin:18px 0 8px}select,input,button{box-sizing:border-box;font:inherit;min-height:44px;border-radius:8px}
       select,input{width:100%;padding:10px;color:inherit;background:var(--card-background-color);border:1px solid var(--divider-color)}
       button{padding:10px 16px;margin:12px 8px 0 0;cursor:pointer;background:var(--primary-color);color:var(--text-primary-color,#fff);border:0}
@@ -118,23 +120,34 @@ class YalePasskeyPanel extends HTMLElement {
       a{color:var(--primary-color);overflow-wrap:anywhere}[hidden]{display:none!important}
     </style><main>
       <header><ha-menu-button></ha-menu-button><h1></h1></header><label id="lock-label" for="lock"></label><select id="lock"></select>
+      <nav id="admin-nav" hidden><button id="manage-tab"></button><button id="passkey-tab"></button></nav>
+      <section id="management" hidden></section><section id="passkey-view">
       <button id="refresh"></button><p id="notice" class="message" role="status" aria-live="polite"></p>
       <section id="content" hidden><p id="eligibility"></p><p id="browser" hidden></p><a id="secure" target="_blank" rel="noopener" hidden></a>
         <button id="unlock"></button><h2></h2><div id="credentials"></div>
         <label id="name-label" for="name"></label><input id="name" maxlength="80" autocomplete="off"><button id="register"></button>
-      </section></main>`;
-    this.$("lock").onchange = () => this.refresh();
+      </section></section></main>`;
+    this.$("lock").onchange = () => this.view === "manage" ? this.syncManagement() : this.refresh();
     this.$("refresh").onclick = () => this.refresh();
     this.$("register").onclick = () => this.ceremony(true);
     this.$("unlock").onclick = () => this.ceremony(false);
+    this.$("manage-tab").onclick = () => this.selectView("manage");
+    this.$("passkey-tab").onclick = () => { this.selectView("passkeys"); this.refresh(); };
   }
   $(id) { return this.shadowRoot.getElementById(id); }
   get text() { return words[this._hass?.language?.startsWith("es") ? "es" : "en"]; }
   set hass(value) {
     const changed = this._hass?.user?.id !== value.user?.id;
     this._hass = value;
+    if (changed) {
+      this.$("management").replaceChildren(); this.management = null;
+    }
     this.shadowRoot.querySelector("ha-menu-button").hass = value;
     if (changed && this.isConnected) this.load();
+    if (!value.user?.is_admin) {
+      this.$("management").replaceChildren(); this.$("management").hidden = true;
+      this.$("admin-nav").hidden = true; this.$("passkey-view").hidden = false;
+    }
   }
   connectedCallback() { if (this._hass) this.load(); }
   disconnectedCallback() { this.abort?.abort(); }
@@ -145,7 +158,7 @@ class YalePasskeyPanel extends HTMLElement {
     return this.text[error?.code] || error?.message || this.text.error;
   }
   async load() {
-    if (this.loading) return;
+    const generation = this.loadGeneration = (this.loadGeneration || 0) + 1;
     this.loading = true;
     const t = this.text;
     this.shadowRoot.querySelector("h1").textContent = t.title;
@@ -154,23 +167,46 @@ class YalePasskeyPanel extends HTMLElement {
     this.$("name").value = t.defaultName;
     try {
       const result = await this._hass.callWS({ type: "yale_access_manager/passkey", operation: "locks" });
+      if (generation !== this.loadGeneration) return;
       this.$("lock").replaceChildren(...result.locks.map(item => new Option(item.name, item.entry_id)));
-      if (result.locks.length) await this.refresh();
+      this.view = this._hass.user.is_admin ? "manage" : "passkeys";
+      this.selectView(this.view);
+      if (result.locks.length && this.view !== "manage") await this.refresh();
       else this.$("notice").textContent = t.noLocks;
-    } catch (error) { this.$("notice").textContent = this.message(error); }
-    finally { this.loading = false; }
+    } catch (error) { if (generation === this.loadGeneration) this.$("notice").textContent = this.message(error); }
+    finally { if (generation === this.loadGeneration) this.loading = false; }
   }
   async refresh() {
     if (this.busy || !this.$("lock").value) return;
+    this.syncManagement();
     this.$("content").hidden = true;
     try {
       const entryId = this.$("lock").value;
+      const accountId = this._hass.user.id;
       const info = await this.api("status", { entry_id: entryId });
-      if (entryId !== this.$("lock").value) return;
+      if (entryId !== this.$("lock").value || accountId !== this._hass.user.id) return;
       this.info = info;
       this.$("notice").textContent = this.info.eligible ? this.text.ready : (this.text[this.info.reason] || this.text.error);
       this.render();
     } catch (error) { this.$("notice").textContent = this.message(error); }
+  }
+  selectView(view) {
+    const admin = Boolean(this._hass?.user?.is_admin);
+    this.view = admin ? view : "passkeys";
+    this.$("admin-nav").hidden = !admin;
+    this.$("manage-tab").textContent = this.text.manage;
+    this.$("passkey-tab").textContent = this.text.passkeys;
+    this.$("management").hidden = this.view !== "manage";
+    this.$("passkey-view").hidden = this.view === "manage";
+    this.syncManagement();
+  }
+  syncManagement() {
+    if (!this._hass?.user?.is_admin || !this.$("lock").value) return;
+    if (!this.management) {
+      this.management = document.createElement("yale-management-panel");
+      this.$("management").replaceChildren(this.management);
+    }
+    this.management.context = { hass: this._hass, entryId: this.$("lock").value };
   }
   supported() {
     return window.isSecureContext && location.origin === this.info?.origin && Boolean(window.PublicKeyCredential && navigator.credentials?.create && navigator.credentials?.get);

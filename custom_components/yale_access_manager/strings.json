@@ -56,7 +56,8 @@
         "data": {
           "passkey_enabled": "Enable passkey unlocking",
           "passkey_origin": "Canonical HTTPS origin",
-          "bluetooth_entity_id": "Yale Access Bluetooth lock"
+          "bluetooth_entity_id": "Yale Access Bluetooth lock",
+          "show_sidebar": "Show Yale Access in the sidebar"
         }
       },
       "update_access": {

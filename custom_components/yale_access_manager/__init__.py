@@ -5,6 +5,7 @@ from hashlib import sha256
 
 import voluptuous as vol
 
+from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
@@ -13,23 +14,16 @@ from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.storage import Store
 
 from .api import create_api
-from .const import ACCESS_TYPES, CONF_DEVICE, CONF_LOCK, CONF_SOURCE, DOMAIN, AccessError
+from .const import CONF_DEVICE, CONF_LOCK, CONF_SOURCE, DOMAIN, AccessError
 from .manager import AccessManager
+from .commands import execute
+from .schemas import COMMAND_FIELDS
+from .management_api import handle_management
 from .passkey_api import register_api, remove_unused_panel, setup_panel
 from .unlock import PasskeyUnlock
 
 PLATFORMS = [Platform.SENSOR, Platform.EVENT, Platform.BINARY_SENSOR, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-ACCESS_FIELDS = {
-    vol.Required("name"): cv.string,
-    vol.Required("pin"): cv.string,
-    vol.Required("access_type"): vol.In(ACCESS_TYPES),
-    vol.Optional("starts_at"): cv.string,
-    vol.Optional("ends_at"): cv.string,
-    vol.Optional("weekdays"): [cv.string],
-    vol.Optional("start_time"): cv.string,
-    vol.Optional("end_time"): cv.string,
-}
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -57,36 +51,10 @@ async def handle_action(hass: HomeAssistant, action: str, call: ServiceCall):
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unknown_device")
     manager = managers[0]
     try:
-        if action == "list_accesses":
-            return await manager.list_accesses()
-        if action == "create_access":
-            access_id = await manager.create(dict(call.data))
-            if call.return_response:
-                return {"access_id": access_id, "state": "loaded"}
-        elif action == "update_access":
-            await manager.update(call.data["access_id"], dict(call.data))
-        elif action == "reconcile_access":
-            await manager.reconcile(call.data["access_id"], dict(call.data))
-        elif action == "bind_person":
-            await manager.bind_person(call.data["access_id"], call.data["person_entity_id"], call.data.get("notification_entry_id"), clear_notification=call.data.get("clear_notification", False))
-        elif action == "unbind_person":
-            await manager.unbind_person(call.data["access_id"])
-        elif action in ("disable_access", "enable_access"):
-            await manager.set_enabled(call.data["access_id"], action == "enable_access")
-        elif action == "issue_access":
-            result = await manager.issue_access(call.data["person_entity_id"], validity_minutes=call.data.get("validity_minutes", 10), language=call.data.get("language"))
-            if call.return_response:
-                return result
-        elif action == "begin_visit":
-            return await manager.begin_visit(call.data["person_entity_id"], cooldown_minutes=call.data.get("cooldown_minutes", 30))
-        elif action == "confirm_delivery":
-            return await manager.confirm_delivery(call.data["access_id"], call.data["receipt_action"])
-        elif action == "end_visit":
-            await manager.end_visit(call.data["person_entity_id"])
-        elif action == "delete_access":
-            await manager.delete(call.data["access_id"])
-        elif action == "cancel_pending_access":
-            await manager.delete(call.data["access_id"], cancellation_pin=call.data["pin"])
+        values = {k: v for k, v in call.data.items() if k != CONF_DEVICE}
+        result = await execute(manager, action, values)
+        if call.return_response or action in ("list_accesses", "begin_visit", "confirm_delivery"):
+            return result
     except AccessError as exc:
         if action not in ("list_accesses", "begin_visit", "end_visit"):
             await manager.async_request_refresh()
@@ -97,28 +65,9 @@ async def handle_action(hass: HomeAssistant, action: str, call: ServiceCall):
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     register_api(hass)
-    schemas = {
-        "list_accesses": {vol.Required(CONF_DEVICE): cv.string},
-        "create_access": {vol.Required(CONF_DEVICE): cv.string, **ACCESS_FIELDS},
-        "update_access": {vol.Required(CONF_DEVICE): cv.string, vol.Required("access_id"): cv.string, **ACCESS_FIELDS},
-        "reconcile_access": {vol.Required(CONF_DEVICE): cv.string, vol.Required("access_id"): cv.string, **ACCESS_FIELDS},
-        "delete_access": {vol.Required(CONF_DEVICE): cv.string, vol.Required("access_id"): cv.string},
-        "cancel_pending_access": {vol.Required(CONF_DEVICE): cv.string, vol.Required("access_id"): cv.string,
-                                  vol.Required("pin"): cv.string},
-        "disable_access": {vol.Required(CONF_DEVICE): cv.string, vol.Required("access_id"): cv.string},
-        "enable_access": {vol.Required(CONF_DEVICE): cv.string, vol.Required("access_id"): cv.string},
-        "bind_person": {vol.Required(CONF_DEVICE): cv.string, vol.Required("access_id"): cv.string,
-                        vol.Required("person_entity_id"): cv.entity_id, vol.Optional("notification_entry_id"): cv.string,
-                        vol.Optional("clear_notification"): cv.boolean},
-        "unbind_person": {vol.Required(CONF_DEVICE): cv.string, vol.Required("access_id"): cv.string},
-        "confirm_delivery": {vol.Required(CONF_DEVICE): cv.string, vol.Required("access_id"): cv.string, vol.Required("receipt_action"): cv.string},
-        "issue_access": {vol.Required(CONF_DEVICE): cv.string, vol.Required("person_entity_id"): cv.entity_id,
-                         vol.Optional("validity_minutes"): vol.All(vol.Coerce(int), vol.Range(min=5, max=30)), vol.Optional("language"): vol.In(("en", "es"))},
-        "begin_visit": {vol.Required(CONF_DEVICE): cv.string, vol.Required("person_entity_id"): cv.entity_id,
-                        vol.Optional("cooldown_minutes"): vol.All(vol.Coerce(int), vol.Range(min=5, max=120))},
-        "end_visit": {vol.Required(CONF_DEVICE): cv.string, vol.Required("person_entity_id"): cv.entity_id},
-    }
-    for action, schema in schemas.items():
+    websocket_api.async_register_command(hass, handle_management)
+    for action, fields in COMMAND_FIELDS.items():
+        schema = {vol.Required(CONF_DEVICE): cv.string, **fields}
         response = (SupportsResponse.ONLY if action in ("list_accesses", "begin_visit", "confirm_delivery") else
                     SupportsResponse.OPTIONAL if action in ("create_access", "issue_access") else SupportsResponse.NONE)
         service.async_register_admin_service(hass, DOMAIN, action, partial(handle_action, hass, action),
@@ -156,7 +105,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         try:
             manager.unlock = PasskeyUnlock(manager)
             await manager.unlock.load()
-            await setup_panel(hass)
         except AccessError as exc:
             if manager.unlock:
                 manager.unlock.close()
@@ -165,6 +113,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         else:
             entry.async_on_unload(manager.unlock.close)
         manager.sync_issues()
+    await setup_panel(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_options_updated))
     # Register this integration's device using the same physical lock identity.
     dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id,
@@ -180,6 +129,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if getattr(entry.runtime_data, "unlock", None):
             entry.runtime_data.unlock.close()
         remove_unused_panel(hass, entry.entry_id)
+        if hass.data.get(DOMAIN, {}).get("passkey_panel"):
+            await setup_panel(hass, exclude_entry_id=entry.entry_id)
     return unloaded
 
 

@@ -29,9 +29,22 @@ over Bluetooth and does not add Matter or Z-Wave support.
 The repository is installed as a HACS custom repository; inclusion in HACS's
 default catalog is separate.
 
-## Manage accesses with native forms
+## One management page
 
-Open the integration's **Configure/options** button in Devices & services:
+Open **Settings → Devices & services → Yale Access Manager → Configure**.
+The page is available even when passkey unlocking is disabled. Administrators
+see **Administration**, with **Accesses** and **Settings**, plus their personal
+**My passkeys and unlock** view. Other users see only their own passkey controls;
+the server rejects administrative requests from non-administrators.
+
+The sidebar entry is **hidden by default**. Enable or disable **Show Yale Access
+in the sidebar** in the page's Settings. Configure on the integration and the
+`/yale-access` address remain available when the sidebar is hidden. With several
+locks, the single sidebar entry appears if any loaded lock enables it.
+
+Access cards show the current state, ownership, person link and available
+operations. Names and state are displayed without PINs. Search filters the cards.
+The page offers the same operations as the existing native forms and actions:
 
 - **View accesses** shows existing guests and their access metadata without PINs.
 - **Create access** asks for a guest name, PIN and access type.
@@ -66,16 +79,28 @@ Open the integration's **Configure/options** button in Devices & services:
 ## Unlock with a passkey
 
 This feature is **disabled by default**. An administrator opens the integration's
-**Configure → Passkey unlocking**, enables it, enters the canonical HTTPS origin
+**Configure → Administration → Settings**, enables it, enters the canonical HTTPS origin
 (for example `https://ha.example.com`, without a path), and selects the main
 **Yale Access Bluetooth** lock entity. Setup checks the entity's Bluetooth MAC
 against Yale's lock details and rejects August entities, different locks and
 the separate secure-mode control. Access-management forms preserve these settings.
 
-Open **Yale Access** in the sidebar (`/yale-access`). Each user signs in with their
+Open the integration page (`/yale-access`, or the optional sidebar entry) and
+select **My passkeys and unlock**. Each user signs in with their
 own Home Assistant account, registers a passkey, and uses **Verify and unlock**.
 Up to ten passkeys per user and lock can be registered; users can revoke their
 own credentials even when their entry access is no longer eligible.
+
+The origin is per-lock and installation-neutral: use your own trusted HTTPS
+hostname, with any DNS/certificate provider. No customer hostname or DuckDNS
+dependency is built into the integration. Settings changes preserve access data
+and passkeys; changing the origin requires registering credentials at the new
+origin. Sidebar-only changes work without a Yale cloud validation request.
+
+Native options forms remain available through the Home Assistant Options Flow
+API as a fallback. Passkeys and administration are separate permission paths,
+not separate sidebar pages. See [architecture](docs/architecture.md) for the
+application/adaptor boundaries and design tradeoffs.
 
 Every request requires one unambiguous chain of identifiers:
 

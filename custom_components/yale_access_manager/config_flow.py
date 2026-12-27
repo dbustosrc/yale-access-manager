@@ -9,7 +9,7 @@ from homeassistant.helpers import device_registry as dr, selector
 from .api import create_api
 from .const import ACCESS_TYPES, CONF_DEVICE, CONF_LOCK, CONF_SOURCE, DAYS, DOMAIN, AccessError
 from .models import form_values
-from .unlock import bluetooth_target, canonical_origin
+from .settings import validated_options
 
 
 class YaleAccessManagerConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -85,14 +85,7 @@ class AccessOptionsFlow(OptionsFlow):
         placeholders = {}
         if user_input is not None:
             try:
-                enabled = user_input["passkey_enabled"]
-                if enabled:
-                    origin = canonical_origin(user_input.get("passkey_origin", ""))
-                    detail = await self.manager.api.detail(self.manager.lock_id)
-                    bluetooth_target(self.hass, user_input.get("bluetooth_entity_id", ""), detail.get("macAddress"))
-                    options.update(passkey_enabled=True, passkey_origin=origin, bluetooth_entity_id=user_input["bluetooth_entity_id"])
-                else:
-                    options["passkey_enabled"] = False
+                options = await validated_options(self.hass, self.manager, options, user_input)
                 return self.async_create_entry(title="", data=options)
             except AccessError as exc:
                 errors["base"] = "yale_error" if exc.detail else exc.code
@@ -100,6 +93,7 @@ class AccessOptionsFlow(OptionsFlow):
         return self.async_show_form(step_id="passkey_unlock", errors=errors, description_placeholders=placeholders,
                                    data_schema=self.add_suggested_values_to_schema(vol.Schema({
             vol.Required("passkey_enabled", default=options.get("passkey_enabled", False)): selector.BooleanSelector(),
+            vol.Optional("show_sidebar", default=options.get("show_sidebar", False)): selector.BooleanSelector(),
             vol.Optional("passkey_origin", default=options.get("passkey_origin", "")): selector.TextSelector(),
             vol.Optional("bluetooth_entity_id"): selector.EntitySelector(selector.EntitySelectorConfig(
                 filter={"domain": "lock", "integration": "yalexs_ble"})),

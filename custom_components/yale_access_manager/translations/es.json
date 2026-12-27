@@ -56,7 +56,8 @@
         "data": {
           "passkey_enabled": "Habilitar desbloqueo con passkey",
           "passkey_origin": "Origen HTTPS canónico",
-          "bluetooth_entity_id": "Cerradura Yale Access Bluetooth"
+          "bluetooth_entity_id": "Cerradura Yale Access Bluetooth",
+          "show_sidebar": "Mostrar Yale Access en la barra lateral"
         }
       },
       "update_access": {

@@ -48,7 +48,7 @@ async function fixture({ eligible = true, supported = true, cancel = false, acco
     location: { origin }, navigator: { credentials: { create: options => prompt("create", options), get: options => prompt("get", options) } },
     AbortController, Uint8Array, atob, btoa,
   });
-  vm.runInContext(source, context);
+  vm.runInContext(source.replace(/^import "\.\/management-panel.js";$/m, ""), context);
   const panel = new Panel();
   panel.hass = { language: "es", user: { id: account }, callWS: async request => {
     calls.push(request);

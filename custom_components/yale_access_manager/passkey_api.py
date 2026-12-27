@@ -1,6 +1,7 @@
 """Authenticated HA WebSocket interface and an integration-owned unlock panel."""
 
 from pathlib import Path
+import asyncio
 
 import voluptuous as vol
 
@@ -12,25 +13,40 @@ from .const import DOMAIN, AccessError
 from .unlock import PANEL_PATH
 
 
-async def setup_panel(hass):
+async def setup_panel(hass, current_entry=None, *, exclude_entry_id=None):
+    """Serialize shared registration when several locks set up concurrently."""
     data = hass.data.setdefault(DOMAIN, {})
-    if data.get("passkey_panel"):
+    lock = data.setdefault("panel_lock", asyncio.Lock())
+    async with lock:
+        await _setup_panel(hass, current_entry, exclude_entry_id=exclude_entry_id)
+
+
+async def _setup_panel(hass, current_entry=None, *, exclude_entry_id=None):
+    data = hass.data.setdefault(DOMAIN, {})
+    entries = [e for e in hass.config_entries.async_entries(DOMAIN)
+               if e.entry_id != exclude_entry_id and (e.state is ConfigEntryState.LOADED or e is current_entry)]
+    visible = any(e.options.get("show_sidebar", False) for e in entries)
+    if data.get("passkey_panel") and data.get("sidebar_visible") == visible:
         return
     if not data.get("passkey_static"):
         await hass.http.async_register_static_paths([
-            StaticPathConfig(f"/{DOMAIN}/passkey-panel.js", str(Path(__file__).parent / "passkey-panel.js"), cache_headers=False)])
+            StaticPathConfig(f"/{DOMAIN}/{name}", str(Path(__file__).parent / name), cache_headers=False)
+            for name in ("passkey-panel.js", "management-panel.js")])
         data["passkey_static"] = True
+    if data.get("passkey_panel"):
+        frontend.async_remove_panel(hass, PANEL_PATH)
     await panel_custom.async_register_panel(
-        hass, frontend_url_path=PANEL_PATH, webcomponent_name="yale-passkey-panel", sidebar_title="Yale Access",
+        hass, frontend_url_path=PANEL_PATH, webcomponent_name="yale-passkey-panel", sidebar_title="Yale Access" if visible else None,
         sidebar_icon="mdi:lock-check", module_url=f"/{DOMAIN}/passkey-panel.js", require_admin=False,
         config_panel_domain=DOMAIN)
     data["passkey_panel"] = True
+    data["sidebar_visible"] = visible
 
 
 def remove_unused_panel(hass, entry_id):
     data = hass.data.get(DOMAIN, {})
     if data.get("passkey_panel") and not any(
-            entry.entry_id != entry_id and entry.state is ConfigEntryState.LOADED and getattr(entry.runtime_data, "unlock", None)
+            entry.entry_id != entry_id and entry.state is ConfigEntryState.LOADED
             for entry in hass.config_entries.async_entries(DOMAIN)):
         frontend.async_remove_panel(hass, PANEL_PATH)
         data["passkey_panel"] = False
@@ -59,10 +75,14 @@ async def handle_passkey(hass, connection, msg):
         if msg["operation"] == "locks":
             result = {"locks": [{"entry_id": entry.entry_id, "name": entry.title}
                                 for entry in hass.config_entries.async_entries(DOMAIN)
-                                if entry.state is ConfigEntryState.LOADED and getattr(entry.runtime_data, "unlock", None)]}
+                                if entry.state is ConfigEntryState.LOADED]}
         else:
             entry = hass.config_entries.async_get_entry(msg.get("entry_id"))
             unlock = getattr(entry.runtime_data, "unlock", None) if entry and entry.state is ConfigEntryState.LOADED and entry.domain == DOMAIN else None
+            if unlock is None and msg["operation"] == "status" and entry and entry.domain == DOMAIN and entry.state is ConfigEntryState.LOADED:
+                connection.send_result(msg["id"], {"origin": entry.options.get("passkey_origin", ""),
+                    "credentials": [], "eligible": False, "reason": "unlock_not_ready"})
+                return
             if unlock is None:
                 raise AccessError("unlock_not_ready")
             operation = msg["operation"]

@@ -160,6 +160,7 @@ class NativeChecks(unittest.IsolatedAsyncioTestCase):
                                      async_on_unload=lambda callback: None, add_update_listener=lambda callback: lambda: None)
         self.store = MemoryStore()
         self.api = SimulatedYale()
+        self.enterContext(patch("yale_access_manager.setup_panel", AsyncMock()))
         self.manager = AccessManager(self.hass, self.entry, self.api, store=self.store)
         self.entry.runtime_data = self.manager
         self.manager.poll_interval = 0

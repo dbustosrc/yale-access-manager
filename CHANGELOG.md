@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Provide one integration management page for access lists, creation, replacement/renewal, identity links, activation, deletion and pending-operation recovery, alongside self-service passkeys.
+- Keep administration strictly administrator-only on the server. Existing Yale ownership, schedule and person-link checks remain authoritative; external accesses remain read-only except for local links.
+- Hide the sidebar entry by default and offer an explicit visibility setting on the page. Configure on the integration still opens the page, even when passkey unlocking is disabled.
+- Make the trusted HTTPS origin and Bluetooth target editable on the page for any installation; no DNS or certificate provider is built into the integration.
+- Share application commands and transport schemas across service and WebSocket adapters, share settings validation with native options, and separate administration from the passkey component. Preserve credentials, entities and automation actions.
+
 ## 0.5.0
 
 - Keep trusted-HTTPS passkeys as the phone authorization method and retire the experimental standalone Android bridge, its public proof endpoints, panel, notification action and configuration forms.
