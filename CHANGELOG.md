@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2
+
+- Link the secure-browser button directly to `/yale-access?view=my-access&add=1` so opening from the Companion app lands directly in `My access` with the passkey registration form ready (even for administrators).
+- Prioritize the passkey registration card at the top of `My access` in DOM order when no passkey exists for the current origin or when arriving to register, and keep the access summary compact (`2x2`) so registration and passkeys remain visible above the fold on mobile without scrolling.
+- Suggest a meaningful default device name when registering a passkey using `navigator.userAgentData.getHighEntropyValues(["model"])` when available, falling back to browser and OS (such as `Firefox Android` or `Safari iPhone`) when hardware models are hidden.
+- Append the integration version query parameter (`?v=`) to the registered panel module URLs so browsers and Companion apps automatically load updated frontend assets on upgrades without requiring a manual cache clear.
+
 ## 0.6.1
 
 - Redesign the unified Yale Access panel with a 6-layer elevation system adapted to Home Assistant light and dark themes, official integration branding, single-row top navigation (`Accesses`, `My access`, `Settings`) for administrators, and a direct personal view for non-administrators.

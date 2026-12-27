@@ -13,6 +13,8 @@ from .const import DOMAIN, AccessError
 from .models import form_values
 from .unlock import DEVICE_TYPES, PANEL_PATH
 
+PANEL_VERSION = "0.6.2"
+
 
 async def setup_panel(hass, current_entry=None, *, exclude_entry_id=None):
     """Serialize shared registration when several locks set up concurrently."""
@@ -38,7 +40,7 @@ async def _setup_panel(hass, current_entry=None, *, exclude_entry_id=None):
         frontend.async_remove_panel(hass, PANEL_PATH)
     await panel_custom.async_register_panel(
         hass, frontend_url_path=PANEL_PATH, webcomponent_name="yale-passkey-panel", sidebar_title="Yale Access" if visible else None,
-        sidebar_icon="mdi:lock-check", module_url=f"/{DOMAIN}/passkey-panel.js", require_admin=False,
+        sidebar_icon="mdi:lock-check", module_url=f"/{DOMAIN}/passkey-panel.js?v={PANEL_VERSION}", require_admin=False,
         config_panel_domain=DOMAIN)
     data["passkey_panel"] = True
     data["sidebar_visible"] = visible

@@ -26,7 +26,7 @@ class Shadow {
   querySelector(key) { return this.getElementById(key); }
 }
 
-async function fixture({ eligible = true, supported = true, cancel = false, account = "user-1" } = {}) {
+async function fixture({ eligible = true, supported = true, cancel = false, account = "user-1", search = "", userAgent = "", userAgentData = null } = {}) {
   let Panel;
   const calls = [];
   const prompts = [];
@@ -47,10 +47,11 @@ async function fixture({ eligible = true, supported = true, cancel = false, acco
     document: { createElement: tag => new Element(tag) },
     Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
     window: { isSecureContext: true, PublicKeyCredential: supported ? class {} : undefined, confirm: () => true },
-    location: { origin }, navigator: { credentials: { create: options => prompt("create", options), get: options => prompt("get", options) } },
+    location: { origin, pathname: "/yale-access", search },
+    navigator: { userAgent, userAgentData, credentials: { create: options => prompt("create", options), get: options => prompt("get", options) } },
     AbortController, Uint8Array, atob, btoa,
   });
-  vm.runInContext(source.replace(/^import "\.\/management-panel.js";$/m, ""), context);
+  vm.runInContext(source.replace(/^import "\.\/management-panel\.js(?:\?[^"]*)?";$/m, ""), context);
   const panel = new Panel();
   panel.hass = { language: "es", user: { id: account }, callWS: async request => {
     calls.push(request);
@@ -115,7 +116,7 @@ test("cancellation never completes an unlock request", async () => {
 test("unsupported Companion WebView offers canonical browser address without prompting", async () => {
   const { panel, prompts } = await fixture({ supported: false });
   assert.equal(panel.$("unlock").disabled, true);
-  assert.equal(panel.$("secure").href, origin + "/yale-access");
+  assert.equal(panel.$("secure").href, origin + "/yale-access?view=my-access&add=1");
   assert.equal(panel.$("secure").hidden, false);
   await panel.ceremony(false);
   assert.equal(prompts.length, 0);
@@ -254,4 +255,27 @@ test("registering or revoking a passkey invalidates management snapshot upon ret
   assert.equal(panel.managementDirty, true);
   panel.selectView("accesses");
   assert.equal(loads, 2);
+});
+
+test("deep link ?view=my-access&add=1 opens Mi acceso for admins with registration card first in DOM", async () => {
+  const { panel } = await fixture({
+    search: "?view=my-access&add=1",
+    userAgent: "Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0",
+  });
+  panel._hass.user.is_admin = true;
+  await panel.load();
+  assert.equal(panel.view, "passkeys");
+  assert.equal(panel.$("add-drawer").hidden, false);
+  assert.equal(panel.$("name").value, "Firefox Android");
+  assert.equal(panel.$("passkey-view").children[0].key, "keys-card");
+  assert.equal(panel.$("passkey-view").children[1].key, "hero-card");
+});
+
+test("high-entropy userAgentData model overrides generic fallback device name", async () => {
+  const { panel } = await fixture({
+    userAgent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/133.0.0.0 Mobile Safari/537.36",
+    userAgentData: { getHighEntropyValues: async () => ({ model: "Pixel 9 Pro", platform: "Android" }) },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(panel.$("name").value, "Pixel 9 Pro");
 });

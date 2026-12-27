@@ -2,7 +2,7 @@
  * 427a1af7c6671d5029a3b926b94c9d5ee2140ccb, Apache-2.0; modified for Yale.
  * See NOTICE and licenses/Apache-2.0.txt. No private keys or biometrics reach HA.
  */
-import "./management-panel.js";
+import "./management-panel.js?v=0.6.2";
 
 const words = {
   es: {
@@ -20,6 +20,7 @@ const words = {
     dev_security_key: "Llave de seguridad", dev_passkey: "Passkey",
     otherOrigin: "Otro origen",
     add: "Registrar", addToggle: "Añadir passkey", cancel: "Cancelar", unlock: "Verificar y desbloquear", revoke: "Revocar",
+    addHint: "Registra este dispositivo para abrir la puerta con tu huella o rostro.",
     name: "Nombre del dispositivo", defaultName: "Mi teléfono", credentials: "Mis passkeys",
     empty: "Aún no tienes passkeys registradas.",
     noLocks: "Configura una cerradura Yale Access Manager para empezar.",
@@ -73,6 +74,7 @@ const words = {
     dev_security_key: "Security key", dev_passkey: "Passkey",
     otherOrigin: "Different origin",
     add: "Register", addToggle: "Add passkey", cancel: "Cancel", unlock: "Verify and unlock", revoke: "Revoke",
+    addHint: "Register this device to unlock the door with your fingerprint or face.",
     name: "Device name", defaultName: "My phone", credentials: "My passkeys",
     empty: "No passkeys registered yet.",
     noLocks: "Configure a Yale Access Manager lock to get started.",
@@ -138,6 +140,52 @@ function credentialJSON(value, registering) {
     response.userHandle = value.response.userHandle ? encode(value.response.userHandle) : null;
   }
   return { id: value.id, rawId: encode(value.rawId), type: value.type, response };
+}
+
+function fallbackDeviceName(fallback) {
+  const ua = typeof navigator !== "undefined" ? String(navigator.userAgent || "") : "";
+  const browser = /firefox|fxios/i.test(ua) ? "Firefox"
+    : /edg/i.test(ua) ? "Edge"
+    : /samsungbrowser/i.test(ua) ? "Samsung Internet"
+    : /opr\//i.test(ua) ? "Opera"
+    : /chrome|crios/i.test(ua) ? "Chrome"
+    : /safari/i.test(ua) ? "Safari" : "";
+  const os = /iphone/i.test(ua) ? "iPhone"
+    : /ipad/i.test(ua) ? "iPad"
+    : /android/i.test(ua) ? "Android"
+    : /macintosh/i.test(ua) ? "Mac"
+    : /windows/i.test(ua) ? "Windows"
+    : /cros/i.test(ua) ? "Chromebook"
+    : /linux/i.test(ua) ? "Linux" : "";
+  if (browser && os) return `${browser} ${os}`;
+  if (os) return os;
+  return fallback;
+}
+
+async function suggestDeviceName(fallback) {
+  try {
+    const uad = typeof navigator !== "undefined" ? navigator.userAgentData : null;
+    if (uad && typeof uad.getHighEntropyValues === "function") {
+      const info = await uad.getHighEntropyValues(["model", "platform"]);
+      const model = String(info?.model || "").trim();
+      if (model && !/^(generic|unknown|android)$/i.test(model)) return model.slice(0, 80);
+    }
+  } catch { /* browsers without high-entropy hints fall through */ }
+  return fallbackDeviceName(fallback);
+}
+
+function parseQueryParams() {
+  const search = typeof location !== "undefined" ? String(location.search || "") : "";
+  const out = {};
+  if (!search || search[0] !== "?") return out;
+  for (const part of search.slice(1).split("&")) {
+    if (!part) continue;
+    const eq = part.indexOf("=");
+    const key = decodeURIComponent(eq >= 0 ? part.slice(0, eq) : part);
+    const val = decodeURIComponent(eq >= 0 ? part.slice(eq + 1) : "");
+    out[key] = val;
+  }
+  return out;
 }
 
 function detectDeviceType() {
@@ -516,8 +564,11 @@ const TEMPLATE = `<style>
   .access-meta-grid {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
   }
-  @container (max-width: 440px) {
+  @container (max-width: 310px) {
     .access-meta-grid { grid-template-columns: 1fr; }
+  }
+  .add-hint {
+    margin: 0; font-size: 0.83rem; line-height: 1.4; color: var(--_muted);
   }
   .access-meta-item {
     padding: 10px 12px; border-radius: 12px;
@@ -733,7 +784,7 @@ const TEMPLATE = `<style>
   <section id="management" class="view-panel" hidden></section>
 
   <section id="passkey-view" class="view-panel">
-    <div class="card hero-card">
+    <div id="hero-card" class="card hero-card">
       <div class="hero-top">
         <span id="eligibility" class="status-pill"></span>
         <button id="refresh" class="icon-btn" type="button">
@@ -785,6 +836,7 @@ const TEMPLATE = `<style>
         <button id="add-toggle" class="btn-subtle" type="button"></button>
       </div>
       <div id="add-drawer" class="add-drawer" hidden>
+        <p id="add-hint" class="add-hint" hidden></p>
         <div class="add-row">
           <label id="name-label" class="sr-only" for="name"></label>
           <input id="name" maxlength="80" autocomplete="off" aria-invalid="false">
@@ -812,7 +864,7 @@ class YalePasskeyPanel extends HTMLElement {
     this.$("passkey-tab").onclick = () => { this.selectView("passkeys"); this.refresh(); };
     this.$("settings-tab").onclick = () => this.selectView("settings");
     this.$("add-toggle").onclick = () => { this.showAddForm = !this.showAddForm; this.clearNameError(); this.renderAddDrawer(); };
-    this.$("name").oninput = () => this.clearNameError();
+    this.$("name").oninput = () => { this._userEditedName = true; this.clearNameError(); };
   }
   $(id) { return this.shadowRoot.getElementById(id); }
   get text() { return words[this._hass?.language?.startsWith("es") ? "es" : "en"]; }
@@ -880,7 +932,23 @@ class YalePasskeyPanel extends HTMLElement {
     this.$("refresh").setAttribute?.("aria-label", t.refresh);
     this.$("refresh").setAttribute?.("title", t.refresh);
     this.$("name").placeholder = t.name;
-    this.$("name").value = t.defaultName;
+    this.$("add-hint").textContent = t.addHint;
+    if (!this._userEditedName) {
+      this.$("name").value = fallbackDeviceName(t.defaultName);
+      suggestDeviceName(t.defaultName).then(suggested => {
+        if (!this._userEditedName && suggested) this.$("name").value = suggested;
+      });
+    }
+    const query = parseQueryParams();
+    const wantsMyAccess = query.view === "my-access" || query.view === "passkeys";
+    const wantsAdd = query.add === "1";
+    if (wantsAdd) {
+      this.showAddForm = true;
+      this._preferAddFirst = true;
+    }
+    if ((wantsMyAccess || wantsAdd) && typeof history !== "undefined" && typeof history.replaceState === "function" && location.pathname) {
+      try { history.replaceState(null, "", location.pathname); } catch { /* ignore */ }
+    }
     try {
       const result = await this._hass.callWS({ type: "yale_access_manager/passkey", operation: "locks" });
       if (generation !== this.loadGeneration) return;
@@ -892,7 +960,7 @@ class YalePasskeyPanel extends HTMLElement {
         badge.hidden = !single;
         badge.textContent = single ? result.locks[0].name : "";
       }
-      this.view = this._hass.user.is_admin ? "accesses" : "passkeys";
+      this.view = (wantsMyAccess || wantsAdd || !this._hass.user.is_admin) ? "passkeys" : "accesses";
       this.selectView(this.view);
       if (!result.locks.length) {
         this.$("notice").textContent = t.noLocks;
@@ -988,8 +1056,10 @@ class YalePasskeyPanel extends HTMLElement {
     const t = this.text;
     const supported = this.supported();
     const canAdd = !this.busy && supported && Boolean(this.info?.eligible);
-    const shouldShow = this.showAddForm || (canAdd && !this.info?.credentials?.length);
+    const hasOriginKey = Boolean(this.info?.credentials?.some(c => c.origin === this.info?.origin));
+    const shouldShow = this.showAddForm || (canAdd && !hasOriginKey);
     this.$("add-drawer").hidden = !shouldShow;
+    this.$("add-hint").hidden = !shouldShow;
     this.$("add-toggle").textContent = shouldShow ? t.cancel : t.addToggle;
     this.$("add-toggle").disabled = !canAdd;
   }
@@ -1055,9 +1125,19 @@ class YalePasskeyPanel extends HTMLElement {
     this.$("browser").textContent = t.browser;
     this.$("browser").hidden = !showOriginCard;
     const secure = this.$("secure");
-    secure.href = this.info.origin ? this.info.origin + "/yale-access" : "";
+    secure.href = this.info.origin ? this.info.origin + "/yale-access?view=my-access&add=1" : "";
     secure.textContent = t.open;
     secure.hidden = !showOriginCard;
+
+    const hasOriginKey = this.info.credentials.some(c => c.origin === this.info.origin);
+    const registrationFirst = Boolean(supported && this.info.eligible && (!hasOriginKey || this._preferAddFirst));
+    const viewEl = this.$("passkey-view");
+    const heroCard = this.$("hero-card");
+    const keysCard = this.$("keys-card");
+    if (viewEl && heroCard && keysCard && accessCard && typeof viewEl.replaceChildren === "function") {
+      if (registrationFirst) viewEl.replaceChildren(keysCard, heroCard, accessCard);
+      else viewEl.replaceChildren(heroCard, keysCard, accessCard);
+    }
 
     this.$("cred-count").textContent = String(this.info.credentials.length);
     const list = this.$("credentials");
@@ -1117,6 +1197,7 @@ class YalePasskeyPanel extends HTMLElement {
         tone = "ok";
         if (registering) {
           this.showAddForm = false;
+          this._preferAddFirst = false;
           this.managementDirty = true;
         }
       }

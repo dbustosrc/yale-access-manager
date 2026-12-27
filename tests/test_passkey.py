@@ -376,6 +376,7 @@ class PasskeyChecks(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(register.await_count, 2)
         self.assertEqual(register.call_args.kwargs["frontend_url_path"], "yale-access")
         self.assertFalse(register.call_args.kwargs["require_admin"])
+        self.assertRegex(register.call_args.kwargs["module_url"], r"^/yale_access_manager/passkey-panel\.js\?v=\d+\.\d+\.\d+")
         hass.http.async_register_static_paths.assert_awaited_once()
 
     async def test_service_acceptance_without_state_confirmation_is_not_success_and_no_retry(self):
