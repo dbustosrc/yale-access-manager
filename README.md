@@ -7,11 +7,6 @@ required. Existing August and Yale Access Bluetooth lock control stays in place.
 Optional **passkey unlocking** adds an integration-owned panel that verifies the
 signed-in user's current Yale access before sending one local Bluetooth unlock.
 
-The **0.5.0-beta.2 native Android prototype** adds a separate strong-biometric
-device-signature path, app-private certificate trust and direct-to-app approval
-notifications. It defaults to dry run and requires a separately installed APK.
-See [native Android prototype](docs/android-prototype.md) for enrolment and limits.
-
 ## Requirements
 
 - Home Assistant **2026.9.4 or newer** and HACS.
@@ -126,12 +121,27 @@ entity. No PIN, guest, schedule or person state is changed by this flow.
   passkeys can be available on multiple devices.
 - Android Companion's embedded WebView may not expose WebAuthn. Open the same
   panel in **Chrome** (or another supported browser); no custom Companion build
-  is required. iOS/WebView and physical-device acceptance remain to be verified.
+  is required. Android browser registration and Bluetooth unlock were verified
+  with a publicly trusted origin. iOS and embedded WebViews remain unverified.
 - Bluetooth executes the unlock locally, but **current authorization requires
   Yale cloud reads**. Cloud failures deny this new flow; cached schedules do not
   silently authorize an offline unlock.
 - This control protects its own unlock path. Existing Bluetooth/August controls
   and their HA permissions continue to operate independently.
+
+A dedicated public hostname can resolve to a private reverse proxy through LAN
+DNS, leaving existing `.local` service names unchanged. A free ACME certificate
+issued with DNS-01 does not require publishing Home Assistant or opening inbound
+ports. Configure automatic certificate renewal and proxy reload on the TLS
+terminator; certificate management is independent of this integration. The
+trusted origin also needs Home Assistant login, frontend assets and WebSocket
+access, not only the panel URL.
+
+Version 0.5.0 retires the experimental standalone Android bridge. The upgrade
+removes its enrolment store and options automatically. Passkeys, access IDs,
+person links and access-management data are preserved. The pilot app is no
+longer needed and can be uninstalled from the phone. Restart Home Assistant
+after installing the release to remove the old endpoints and panel.
 
 No face-recognition automation, notifications, scripts or helpers are installed
 as part of passkey unlocking. A passkey-store validation failure disables only

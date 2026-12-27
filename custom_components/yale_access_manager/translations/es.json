@@ -43,8 +43,7 @@
           "cancel_pending_access": "Cancelar acceso pendiente",
           "unbind_person": "Desvincular persona",
           "end_visit": "Finalizar visita",
-          "passkey_unlock": "Desbloqueo con passkey",
-          "native_unlock": "App Android nativa"
+          "passkey_unlock": "Desbloqueo con passkey"
         }
       },
       "list_accesses": {
@@ -158,17 +157,6 @@
         "data": {
           "access_id": "Invitado"
         }
-      },
-      "native_unlock": {
-        "title": "App Android nativa · prototipo",
-        "description": "La app verifica con biometría fuerte y usa confianza HTTPS privada, sin instalar una CA en Android. Mantén el modo de prueba para validar sin abrir la puerta. Introduce el certificado PÚBLICO PEM de la CA, nunca una clave privada. Después abre Yale Android en la barra lateral. No protege otros controles de la cerradura.",
-        "data": {
-          "native_enabled": "Habilitar app Android",
-          "native_dry_run": "Modo de prueba: no abrir la puerta",
-          "native_origin": "Origen HTTPS del servidor",
-          "native_ca": "Certificado público PEM de la CA",
-          "bluetooth_entity_id": "Cerradura Yale Access Bluetooth"
-        }
       }
     },
     "error": {
@@ -194,8 +182,7 @@
       "invalid_person": "Selecciona una persona válida. Si eliges un teléfono Companion, debe pertenecer a su cuenta.",
       "ambiguous_person": "Vincula exactamente un invitado gestionado a esta persona para esta cerradura.",
       "identity_changed": "La identidad Yale cambió. Revisa el invitado antes de autorizar otro acceso.",
-      "issue_failed": "No se confirmó el envío del código. Se solicitó revocar el acceso; revisa su estado.",
-      "invalid_native_ca": "Introduce un certificado público PEM válido de una CA. No introduzcas claves privadas."
+      "issue_failed": "No se confirmó el envío del código. Se solicitó revocar el acceso; revisa su estado."
     },
     "abort": {
       "not_ready": "La integración debe estar activa para administrar accesos.",
@@ -273,10 +260,7 @@
               "consumed": "Código utilizado",
               "delivery_confirmed": "Recepción confirmada",
               "passkey_unlock_confirmed": "Desbloqueo con passkey confirmado",
-              "passkey_unlock_unconfirmed": "Desbloqueo con passkey sin confirmar",
-              "native_approval_verified": "Verificación Android de prueba completada",
-              "native_unlock_confirmed": "Desbloqueo Android confirmado",
-              "native_unlock_unconfirmed": "Desbloqueo Android sin confirmar"
+              "passkey_unlock_unconfirmed": "Desbloqueo con passkey sin confirmar"
             }
           }
         }
@@ -609,20 +593,6 @@
           "description": "Identificador opaco de la emisión actual; no es el PIN."
         }
       }
-    },
-    "request_native_unlock": {
-      "name": "Solicitar autorización en Android",
-      "description": "Envía una solicitud con caducidad al teléfono vinculado. Se abre la app nativa y exige biometría fuerte. El modo de prueba no abre la puerta.",
-      "fields": {
-        "device_id": {
-          "name": "Cerradura",
-          "description": "Cerradura Yale configurada."
-        },
-        "credential_id": {
-          "name": "ID del teléfono enrolado",
-          "description": "Copia el ID aprobado desde el panel Yale Android."
-        }
-      }
     }
   },
   "exceptions": {
@@ -728,10 +698,6 @@
     "notification_unconfirmed": {
       "title": "{lock}: Recepción del código no confirmada",
       "description": "La notificación no tiene confirmación explícita del destinatario. Solicitar un envío no demuestra la entrega. El código conserva su vencimiento programado."
-    },
-    "native_setup_failed": {
-      "title": "{lock}: App Android no disponible",
-      "description": "Revisa las opciones y el registro de dispositivos. La gestión de accesos sigue disponible; no borres el registro para intentar recuperarlo."
     }
   }
 }

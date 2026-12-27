@@ -15,7 +15,7 @@ param(
 
     [string]$HostKeyAlias,
 
-    [string[]]$TestNames = @('test_integration', 'test_passkey', 'test_native')
+    [string[]]$TestNames = @('test_integration', 'test_passkey', 'test_migration')
 )
 
 $ErrorActionPreference = 'Stop'

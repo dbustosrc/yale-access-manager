@@ -43,8 +43,7 @@
           "cancel_pending_access": "Cancel pending access",
           "unbind_person": "Unlink person",
           "end_visit": "End visit",
-          "passkey_unlock": "Passkey unlocking",
-          "native_unlock": "Native Android app"
+          "passkey_unlock": "Passkey unlocking"
         }
       },
       "list_accesses": {
@@ -158,17 +157,6 @@
         "data": {
           "access_id": "Guest"
         }
-      },
-      "native_unlock": {
-        "title": "Native Android app · prototype",
-        "description": "The app uses strong biometrics and app-private HTTPS trust without installing an Android CA. Keep dry run enabled to verify without unlocking. Enter the PUBLIC CA PEM certificate, never a private key. Then open Yale Android in the sidebar. Other lock controls remain independent.",
-        "data": {
-          "native_enabled": "Enable Android app",
-          "native_dry_run": "Dry run: do not unlock",
-          "native_origin": "Server HTTPS origin",
-          "native_ca": "Public CA PEM certificate",
-          "bluetooth_entity_id": "Yale Access Bluetooth lock"
-        }
       }
     },
     "error": {
@@ -194,8 +182,7 @@
       "invalid_person": "Select a valid person. If a Companion phone is selected, it must belong to that person's account.",
       "ambiguous_person": "Link exactly one managed guest to this person for this lock.",
       "identity_changed": "The Yale identity changed. Review the guest before authorizing another access.",
-      "issue_failed": "Code delivery is unconfirmed. Access revocation was requested; inspect its state.",
-      "invalid_native_ca": "Enter a valid public CA certificate in PEM format. Never enter a private key."
+      "issue_failed": "Code delivery is unconfirmed. Access revocation was requested; inspect its state."
     },
     "abort": {
       "not_ready": "The integration must be loaded before managing access.",
@@ -273,10 +260,7 @@
               "consumed": "Code consumed",
               "delivery_confirmed": "Receipt confirmed",
               "passkey_unlock_confirmed": "Passkey unlock confirmed",
-              "passkey_unlock_unconfirmed": "Passkey unlock unconfirmed",
-              "native_approval_verified": "Android dry-run approval verified",
-              "native_unlock_confirmed": "Android unlock confirmed",
-              "native_unlock_unconfirmed": "Android unlock unconfirmed"
+              "passkey_unlock_unconfirmed": "Passkey unlock unconfirmed"
             }
           }
         }
@@ -609,20 +593,6 @@
           "description": "Opaque correlation ID for the current issuance; not the PIN."
         }
       }
-    },
-    "request_native_unlock": {
-      "name": "Request Android approval",
-      "description": "Send an expiring request to the linked phone. Opens the native app and requires strong biometrics. Dry run does not unlock.",
-      "fields": {
-        "device_id": {
-          "name": "Lock",
-          "description": "Configured Yale lock."
-        },
-        "credential_id": {
-          "name": "Enrolled phone ID",
-          "description": "Copy the approved device ID from the Yale Android panel."
-        }
-      }
     }
   },
   "exceptions": {
@@ -728,10 +698,6 @@
     "notification_unconfirmed": {
       "title": "{lock}: Code receipt unconfirmed",
       "description": "The recipient has not explicitly confirmed receipt. Requesting a notification does not prove delivery. The code retains its programmed expiry."
-    },
-    "native_setup_failed": {
-      "title": "{lock}: Android app unavailable",
-      "description": "Review native app options and device storage. Access management remains available; do not delete the journal to attempt recovery."
     }
   }
 }

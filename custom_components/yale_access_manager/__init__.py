@@ -1,6 +1,7 @@
 """Yale access management and optional user-verified Bluetooth unlocking."""
 
 from functools import partial
+from hashlib import sha256
 
 import voluptuous as vol
 
@@ -9,12 +10,11 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv, device_registry as dr, service
+from homeassistant.helpers.storage import Store
 
 from .api import create_api
 from .const import ACCESS_TYPES, CONF_DEVICE, CONF_LOCK, CONF_SOURCE, DOMAIN, AccessError
 from .manager import AccessManager
-from .native import NativeUnlock
-from .native_api import register_native_api, setup_native_panel
 from .passkey_api import register_api, remove_unused_panel, setup_panel
 from .unlock import PasskeyUnlock
 
@@ -30,6 +30,19 @@ ACCESS_FIELDS = {
     vol.Optional("start_time"): cv.string,
     vol.Optional("end_time"): cv.string,
 }
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Retire the Android prototype without changing access or passkey stores."""
+    if entry.version != 1:
+        return entry.version == 2
+    retired = {"native_enabled", "native_dry_run", "native_origin", "native_ca"}
+    if retired.intersection(entry.options):
+        key = sha256(entry.data[CONF_LOCK].encode()).hexdigest()
+        await Store(hass, 1, f"{DOMAIN}.native.{key}", private=True, atomic_writes=True).async_remove()
+    hass.config_entries.async_update_entry(entry, version=2,
+        options={key: value for key, value in entry.options.items() if key not in retired})
+    return True
 
 
 async def handle_action(hass: HomeAssistant, action: str, call: ServiceCall):
@@ -70,13 +83,6 @@ async def handle_action(hass: HomeAssistant, action: str, call: ServiceCall):
             return await manager.confirm_delivery(call.data["access_id"], call.data["receipt_action"])
         elif action == "end_visit":
             await manager.end_visit(call.data["person_entity_id"])
-        elif action == "request_native_unlock":
-            native = getattr(manager, "native", None)
-            if native is None:
-                raise AccessError("unlock_not_ready")
-            result = await native.request_notification(call.data["credential_id"])
-            if call.return_response:
-                return result
         elif action == "delete_access":
             await manager.delete(call.data["access_id"])
         elif action == "cancel_pending_access":
@@ -91,7 +97,6 @@ async def handle_action(hass: HomeAssistant, action: str, call: ServiceCall):
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     register_api(hass)
-    register_native_api(hass)
     schemas = {
         "list_accesses": {vol.Required(CONF_DEVICE): cv.string},
         "create_access": {vol.Required(CONF_DEVICE): cv.string, **ACCESS_FIELDS},
@@ -112,11 +117,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         "begin_visit": {vol.Required(CONF_DEVICE): cv.string, vol.Required("person_entity_id"): cv.entity_id,
                         vol.Optional("cooldown_minutes"): vol.All(vol.Coerce(int), vol.Range(min=5, max=120))},
         "end_visit": {vol.Required(CONF_DEVICE): cv.string, vol.Required("person_entity_id"): cv.entity_id},
-        "request_native_unlock": {vol.Required(CONF_DEVICE): cv.string, vol.Required("credential_id"): cv.string},
     }
     for action, schema in schemas.items():
         response = (SupportsResponse.ONLY if action in ("list_accesses", "begin_visit", "confirm_delivery") else
-                    SupportsResponse.OPTIONAL if action in ("create_access", "issue_access", "request_native_unlock") else SupportsResponse.NONE)
+                    SupportsResponse.OPTIONAL if action in ("create_access", "issue_access") else SupportsResponse.NONE)
         service.async_register_admin_service(hass, DOMAIN, action, partial(handle_action, hass, action),
                                              schema=vol.Schema(schema), supports_response=response)
     return True
@@ -148,7 +152,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = manager
     entry.async_on_unload(manager.close)
     manager.unlock = None
-    manager.native = None
     if entry.options.get("passkey_enabled"):
         try:
             manager.unlock = PasskeyUnlock(manager)
@@ -161,19 +164,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             manager.passkey_error = exc.code
         else:
             entry.async_on_unload(manager.unlock.close)
-        manager.sync_issues()
-    if entry.options.get("native_enabled"):
-        try:
-            manager.native = NativeUnlock(manager)
-            await manager.native.load()
-            await setup_native_panel(hass)
-        except AccessError as exc:
-            if manager.native:
-                manager.native.close()
-            manager.native = None
-            manager.native_error = exc.code
-        else:
-            entry.async_on_unload(manager.native.close)
         manager.sync_issues()
     entry.async_on_unload(entry.add_update_listener(_options_updated))
     # Register this integration's device using the same physical lock identity.
@@ -189,13 +179,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         if getattr(entry.runtime_data, "unlock", None):
             entry.runtime_data.unlock.close()
-        if getattr(entry.runtime_data, "native", None):
-            entry.runtime_data.native.close()
-        if not any(other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED
-                   and getattr(other.runtime_data, "native", None) for other in hass.config_entries.async_entries(DOMAIN)):
-            from homeassistant.components import frontend
-            if hass.data.get(DOMAIN, {}).pop("native_panel", False):
-                frontend.async_remove_panel(hass, "yale-android")
         remove_unused_panel(hass, entry.entry_id)
     return unloaded
 

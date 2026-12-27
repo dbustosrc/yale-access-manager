@@ -8,8 +8,5 @@ License: Apache License 2.0 (included in licenses/Apache-2.0.txt).
 
 These portions have been modified to enforce existing Yale access linkage and
 schedules, use the native Yale Access Bluetooth entity, and report confirmation
-separately from dispatch. The native.py prototype also adapts the device-signature
-protocol from docs/upstream/android-native-signing.patch at the same revision.
-Its delegated enrolment, access policy and app-private trust are Yale-specific.
-The Companion bridge and generic action policies are not included.
-This project is not endorsed by the upstream authors.
+separately from dispatch. The generic action policies and proposed native Android
+bridge are not included. This project is not endorsed by the upstream authors.

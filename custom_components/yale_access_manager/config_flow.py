@@ -9,12 +9,11 @@ from homeassistant.helpers import device_registry as dr, selector
 from .api import create_api
 from .const import ACCESS_TYPES, CONF_DEVICE, CONF_LOCK, CONF_SOURCE, DAYS, DOMAIN, AccessError
 from .models import form_values
-from .native import validate_ca
 from .unlock import bluetooth_target, canonical_origin
 
 
 class YaleAccessManagerConfigFlow(ConfigFlow, domain=DOMAIN):
-    VERSION = 1
+    VERSION = 2
 
     async def async_step_user(self, user_input=None):
         sources = [entry for entry in self.hass.config_entries.async_entries("august")
@@ -78,36 +77,7 @@ class AccessOptionsFlow(OptionsFlow):
             return self.async_abort(reason="not_ready")
         return self.async_show_menu(step_id="init", menu_options=["list_accesses", "create_access", "update_access", "bind_person",
                                                                  "disable_access", "enable_access", "reconcile_access", "delete_access",
-                                                                 "cancel_pending_access", "unbind_person", "end_visit", "passkey_unlock", "native_unlock"])
-
-    async def async_step_native_unlock(self, user_input=None):
-        options = dict(self.config_entry.options)
-        errors, placeholders = {}, {}
-        if user_input is not None:
-            try:
-                if user_input["native_enabled"]:
-                    origin = canonical_origin(user_input.get("native_origin", ""))
-                    ca = validate_ca(user_input.get("native_ca", ""))
-                    detail = await self.manager.api.detail(self.manager.lock_id)
-                    target = user_input.get("bluetooth_entity_id", "")
-                    bluetooth_target(self.hass, target, detail.get("macAddress"))
-                    options.update(native_enabled=True, native_origin=origin, native_ca=ca,
-                                   native_dry_run=user_input["native_dry_run"], bluetooth_entity_id=target)
-                else:
-                    options["native_enabled"] = False
-                return self.async_create_entry(title="", data=options)
-            except AccessError as exc:
-                errors["base"] = "yale_error" if exc.detail else exc.code
-                placeholders = {"error": exc.detail} if exc.detail else {}
-        return self.async_show_form(step_id="native_unlock", errors=errors, description_placeholders=placeholders,
-            data_schema=self.add_suggested_values_to_schema(vol.Schema({
-                vol.Required("native_enabled", default=options.get("native_enabled", False)): selector.BooleanSelector(),
-                vol.Required("native_dry_run", default=options.get("native_dry_run", True)): selector.BooleanSelector(),
-                vol.Optional("native_origin", default=options.get("native_origin", "")): selector.TextSelector(),
-                vol.Optional("native_ca", default=options.get("native_ca", "")): selector.TextSelector(selector.TextSelectorConfig(multiline=True)),
-                vol.Optional("bluetooth_entity_id"): selector.EntitySelector(selector.EntitySelectorConfig(
-                    filter={"domain": "lock", "integration": "yalexs_ble"})),
-            }), {**options, **(user_input or {})}))
+                                                                 "cancel_pending_access", "unbind_person", "end_visit", "passkey_unlock"])
 
     async def async_step_passkey_unlock(self, user_input=None):
         options = dict(self.config_entry.options)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- Keep trusted-HTTPS passkeys as the phone authorization method and retire the experimental standalone Android bridge, its public proof endpoints, panel, notification action and configuration forms.
+- Automatically remove retired Android options and device enrolment when upgrading, preserving passkeys, person links, access schedules and PIN management.
+- Simplify authorization to one WebAuthn path while preserving current-access checks and Bluetooth-only unlock confirmation. Document dedicated trusted origins with automated DNS-01 certificates and internal DNS.
+
 ## 0.5.0-beta.2
 
 - Add direct authorization from the Yale Android panel: create a one-use request and open the standalone app in Companion without waiting for a notification.
