@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0-beta.2
+
+- Add direct authorization from the Yale Android panel: create a one-use request and open the standalone app in Companion without waiting for a notification.
+- Restrict direct launch to the authenticated account's approved device and validate the package-qualified launch URI before navigation. Strong biometric verification and current access checks remain mandatory.
+- Keep remote notification delivery as a separate action, with explicit instructions to tap its notification. Preserve the configured dry-run mode and existing enrolment.
+
 ## 0.5.0-beta.1
 
 - Add an optional standalone Android strong-biometric approval prototype with administrator-confirmed device enrolment, revocation and app-private HTTPS trust.

@@ -82,7 +82,7 @@ async def setup_native_panel(hass):
 
 @websocket_api.websocket_command({
     vol.Required("type"): f"{DOMAIN}/native_admin",
-    vol.Required("operation"): vol.In(("locks", "status", "invitation", "approve", "revoke", "request")),
+    vol.Required("operation"): vol.In(("locks", "status", "invitation", "approve", "revoke", "request", "open")),
     vol.Optional("entry_id"): str,
     vol.Optional("user_id"): str,
     vol.Optional("name"): vol.All(str, vol.Length(min=1, max=80)),
@@ -119,6 +119,8 @@ async def native_admin(hass, connection, msg):
                 result = await native.approve(msg.get("device_id"), msg.get("fingerprint"))
             elif operation == "revoke":
                 result = await native.revoke(msg.get("device_id"))
+            elif operation == "open":
+                result = await native.open_on_phone(user.id, msg.get("device_id"))
             else:
                 result = await native.request_notification(msg.get("device_id"))
         connection.send_result(msg["id"], result)

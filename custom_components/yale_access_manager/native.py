@@ -287,7 +287,7 @@ class NativeUnlock(AccessPolicy):
         record = self.device(device_id)
         service = self.manager.notification_service(record["binding"]["access_id"])
         identifier = result["transaction_id"]
-        uri = f"intent://approve?device={device_id}&request={identifier}#Intent;scheme=yaleaccess;package={PACKAGE};end"
+        uri = self.intent_uri(device_id, identifier)
         try:
             await self.hass.services.async_call("notify", service, {
                 "title": "Yale Access", "message": "Verifica tu identidad para autorizar la solicitud.",
@@ -297,3 +297,15 @@ class NativeUnlock(AccessPolicy):
             self.pending.pop(identifier, None)
             raise AccessError("native_notification_failed") from None
         return {"status": "requested", "expires_in": result["expires_in"], "dry_run": self.dry_run}
+
+    @staticmethod
+    def intent_uri(device_id, transaction_id):
+        return f"intent://approve?device={device_id}&request={transaction_id}#Intent;scheme=yaleaccess;package={PACKAGE};end"
+
+    async def open_on_phone(self, user_id, device_id):
+        """A direct launch is bound to the authenticated HA account, not an admin-selected user."""
+        if self.device(device_id)["user_id"] != user_id:
+            raise AccessError("access_denied")
+        result = await self.begin(device_id)
+        return {"status": "ready", "intent_uri": self.intent_uri(device_id, result["transaction_id"]),
+                "expires_in": result["expires_in"], "dry_run": result["dry_run"]}

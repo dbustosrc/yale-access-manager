@@ -1,6 +1,6 @@
 # Native Android approval prototype
 
-Version 0.5.0-beta.1 adds an optional standalone Android device-signature path.
+Version 0.5.0-beta.2 provides an optional standalone Android device-signature path.
 It does not modify Companion or replace WebAuthn. The app requires a Class 3
 strong biometric for each key use; there is no phone PIN fallback.
 
@@ -23,8 +23,17 @@ picker rather than requiring a QR scanner and camera permission.
 
 ## Request opens the Android app
 
-After approval, the sidebar's Send request button, or this admin-only action,
-sends a notification to the Companion phone linked to that person's account:
+When using the Yale Android panel in Android Companion, press **Autorizar en
+este teléfono** on your approved device. The backend binds the request to the
+currently authenticated account; it cannot launch another account's device.
+The panel then navigates to the package-qualified intent, which Companion
+handles by opening the standalone app. Its strong biometric prompt follows
+automatically after the app retrieves and validates the request. This path
+does not send or depend on a notification. It requires the same enrolled phone.
+
+For remote delivery, the separate **Enviar notificación** button, or this
+admin-only action, sends a notification to the Companion phone linked to that
+person's account:
 
 ```yaml
 action: yale_access_manager.request_native_unlock

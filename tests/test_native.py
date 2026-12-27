@@ -247,3 +247,30 @@ class NativeChecks(unittest.IsolatedAsyncioTestCase):
         self.assertIn("scheme=yaleaccess;package=com.dbustosrc.yaleaccess;end", uri)
         self.assertNotIn("https://", uri)
         self.assertEqual(self.calls, [])
+
+    async def test_direct_launch_uses_callers_device_and_creates_no_notification(self):
+        device = await self.enrolled()
+        with self.assertRaises(AccessError):
+            await self.native.open_on_phone("other", device)
+        result = await self.native.open_on_phone("user-1", device)
+        self.assertEqual(result["status"], "ready")
+        self.assertTrue(result["dry_run"])
+        self.assertTrue(result["intent_uri"].startswith(f"intent://approve?device={device}&request="))
+        self.assertTrue(result["intent_uri"].endswith("scheme=yaleaccess;package=com.dbustosrc.yaleaccess;end"))
+        self.assertEqual(self.calls, [])
+
+    async def test_direct_launch_api_uses_connection_identity_even_for_admin(self):
+        device = await self.enrolled()
+        results, errors = [], []
+        connection = SimpleNamespace(user=self.users["user-1"], send_result=lambda _, value: results.append(value),
+                                     send_error=lambda _, code, detail: errors.append(code))
+        await native_admin.__wrapped__(self.hass, connection, {"id": 1, "operation": "open", "entry_id": self.entry.entry_id,
+                                                             "device_id": device, "user_id": "other"})
+        self.assertEqual(results[0]["status"], "ready")
+        self.users["other"].is_admin = True
+        connection.user = self.users["other"]
+        await native_admin.__wrapped__(self.hass, connection, {"id": 2, "operation": "open", "entry_id": self.entry.entry_id,
+                                                             "device_id": device, "user_id": "user-1"})
+        self.assertEqual(errors, ["access_denied"])
+        self.assertEqual(len(results), 1)
+        self.assertEqual(self.calls, [])

@@ -35,14 +35,32 @@ class YaleNativePanel extends HTMLElement {
       const details = document.createElement("small"); details.textContent = `${device.approved ? "Aprobado" : "Pendiente"} · ${device.device_id}`;
       const digest = document.createElement("small"); digest.textContent = `SHA-256: ${device.fingerprint}`;
       row.append(title, details, digest);
-      for (const [label, operation] of device.approved ? [["Enviar solicitud", "request"], ["Revocar", "revoke"]] : [["Aprobar", "approve"], ["Eliminar", "revoke"]]) {
+      const actions = device.approved ? [
+        ...(device.user_id === this._hass.user?.id ? [["Autorizar en este teléfono", "open"]] : []),
+        ["Enviar notificación", "request"], ["Revocar", "revoke"],
+      ] : [["Aprobar", "approve"], ["Eliminar", "revoke"]];
+      for (const [label, operation] of actions) {
         const button = document.createElement("button"); button.textContent = label;
         button.onclick = async () => {
           if (button.disabled) return;
           if (operation === "approve" && window.prompt("Introduce la huella SHA-256 mostrada por el teléfono:") !== device.fingerprint) return;
           if (operation === "revoke" && !window.confirm("¿Revocar este teléfono?")) return;
           button.disabled = true;
-          try { const r = await this.api(operation, {device_id: device.device_id, ...(operation === "approve" ? {fingerprint: device.fingerprint} : {})}); this.$("notice").textContent = r.status; await this.refresh(); }
+          try {
+            const r = await this.api(operation, {device_id: device.device_id, ...(operation === "approve" ? {fingerprint: device.fingerprint} : {})});
+            if (operation === "open") {
+              if (!/^intent:\/\/approve\?device=[A-Za-z0-9_-]{32}&request=[A-Za-z0-9_-]{32}#Intent;scheme=yaleaccess;package=com\.dbustosrc\.yaleaccess;end$/.test(r.intent_uri)) {
+                throw new Error("El servidor devolvió un enlace de autorización inválido.");
+              }
+              this.$("notice").textContent = "Abriendo la app Yale Access. Completa la huella en el teléfono; la solicitud vence en 60 segundos.";
+              window.location.assign(r.intent_uri);
+            } else {
+              this.$("notice").textContent = operation === "request"
+                ? "Solicitud enviada a Companion. Toca Verificar en la notificación para abrir la app."
+                : r.status;
+              await this.refresh();
+            }
+          }
           catch (e) { this.error(e); } finally { button.disabled = false; }
         };
         row.append(button);
