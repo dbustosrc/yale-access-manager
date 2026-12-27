@@ -13,7 +13,7 @@ from .const import DOMAIN, AccessError
 from .models import form_values
 from .unlock import DEVICE_TYPES, PANEL_PATH
 
-PANEL_VERSION = "0.6.2"
+PANEL_VERSION = "0.6.3"
 
 
 async def setup_panel(hass, current_entry=None, *, exclude_entry_id=None):

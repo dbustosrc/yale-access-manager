@@ -3116,4 +3116,6 @@ class YaleManagementPanel extends HTMLElement {
     this.$("body").append(pane);
   }
 }
-customElements.define("yale-management-panel", YaleManagementPanel);
+if (!customElements.get?.("yale-management-panel")) {
+  customElements.define("yale-management-panel", YaleManagementPanel);
+}

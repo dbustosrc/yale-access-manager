@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3
+
+- Hide the permanently disabled `Verify and unlock` and `Add passkey` buttons in `My access` when passkeys cannot be used in the current browser or WebView (or before any passkey is registered for the active origin), leaving a single clear primary action.
+- Route `Open secure address` to `/yale-access?view=my-access` when a passkey already exists for the configured origin and to `/yale-access?view=my-access&add=1` when none is registered yet.
+- Guard `customElements.define()` in both frontend modules so already-open tabs reconnecting after an upgrade do not log duplicate custom element registration errors.
+
 ## 0.6.2
 
 - Link the secure-browser button directly to `/yale-access?view=my-access&add=1` so opening from the Companion app lands directly in `My access` with the passkey registration form ready (even for administrators).

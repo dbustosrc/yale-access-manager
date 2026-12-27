@@ -114,10 +114,16 @@ test("cancellation never completes an unlock request", async () => {
 });
 
 test("unsupported Companion WebView offers canonical browser address without prompting", async () => {
-  const { panel, prompts } = await fixture({ supported: false });
+  const { panel, prompts, info } = await fixture({ supported: false });
+  assert.equal(panel.$("unlock").hidden, true);
   assert.equal(panel.$("unlock").disabled, true);
-  assert.equal(panel.$("secure").href, origin + "/yale-access?view=my-access&add=1");
+  assert.equal(panel.$("add-toggle").hidden, true);
+  assert.equal(panel.$("secure").href, origin + "/yale-access?view=my-access");
   assert.equal(panel.$("secure").hidden, false);
+  info.credentials = [];
+  await panel.refresh();
+  assert.equal(panel.$("secure").href, origin + "/yale-access?view=my-access&add=1");
+  assert.equal(panel.$("unlock").hidden, true);
   await panel.ceremony(false);
   assert.equal(prompts.length, 0);
 });
@@ -278,4 +284,16 @@ test("high-entropy userAgentData model overrides generic fallback device name", 
   });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(panel.$("name").value, "Pixel 9 Pro");
+});
+
+test("supported browser hides unlock button until a passkey exists for the active origin", async () => {
+  const { panel, info } = await fixture();
+  assert.equal(panel.$("unlock").hidden, false);
+  assert.equal(panel.$("add-toggle").hidden, false);
+
+  info.credentials = [];
+  await panel.refresh();
+  assert.equal(panel.$("unlock").hidden, true);
+  assert.equal(panel.$("content").hidden, true);
+  assert.equal(panel.$("add-toggle").hidden, false);
 });

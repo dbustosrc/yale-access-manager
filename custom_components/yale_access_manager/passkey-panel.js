@@ -2,7 +2,7 @@
  * 427a1af7c6671d5029a3b926b94c9d5ee2140ccb, Apache-2.0; modified for Yale.
  * See NOTICE and licenses/Apache-2.0.txt. No private keys or biometrics reach HA.
  */
-import "./management-panel.js?v=0.6.2";
+import "./management-panel.js?v=0.6.3";
 
 const words = {
   es: {
@@ -1055,12 +1055,14 @@ class YalePasskeyPanel extends HTMLElement {
   renderAddDrawer() {
     const t = this.text;
     const supported = this.supported();
-    const canAdd = !this.busy && supported && Boolean(this.info?.eligible);
+    const canRegister = supported && Boolean(this.info?.eligible);
+    const canAdd = !this.busy && canRegister;
     const hasOriginKey = Boolean(this.info?.credentials?.some(c => c.origin === this.info?.origin));
-    const shouldShow = this.showAddForm || (canAdd && !hasOriginKey);
+    const shouldShow = canRegister && (this.showAddForm || !hasOriginKey);
     this.$("add-drawer").hidden = !shouldShow;
     this.$("add-hint").hidden = !shouldShow;
     this.$("add-toggle").textContent = shouldShow ? t.cancel : t.addToggle;
+    this.$("add-toggle").hidden = !canRegister;
     this.$("add-toggle").disabled = !canAdd;
   }
   render() {
@@ -1120,16 +1122,18 @@ class YalePasskeyPanel extends HTMLElement {
       }
     }
 
+    const hasOriginKey = this.info.credentials.some(c => c.origin === this.info.origin);
     const showOriginCard = !supported && Boolean(this.info.origin) && !disabledFeature;
     this.$("origin-card").hidden = !showOriginCard;
     this.$("browser").textContent = t.browser;
     this.$("browser").hidden = !showOriginCard;
     const secure = this.$("secure");
-    secure.href = this.info.origin ? this.info.origin + "/yale-access?view=my-access&add=1" : "";
+    secure.href = this.info.origin
+      ? this.info.origin + (hasOriginKey ? "/yale-access?view=my-access" : "/yale-access?view=my-access&add=1")
+      : "";
     secure.textContent = t.open;
     secure.hidden = !showOriginCard;
 
-    const hasOriginKey = this.info.credentials.some(c => c.origin === this.info.origin);
     const registrationFirst = Boolean(supported && this.info.eligible && (!hasOriginKey || this._preferAddFirst));
     const viewEl = this.$("passkey-view");
     const heroCard = this.$("hero-card");
@@ -1171,7 +1175,10 @@ class YalePasskeyPanel extends HTMLElement {
     this.$("refresh").disabled = Boolean(this.busy);
     this.$("name").disabled = Boolean(this.busy);
     this.$("register").disabled = Boolean(this.busy) || !supported || !this.info.eligible;
-    this.$("unlock").disabled = Boolean(this.busy) || !supported || !this.info.eligible || !this.info.credentials.some(c => c.origin === this.info.origin);
+    const hideUnlock = !supported || disabledFeature || !hasOriginKey;
+    this.$("unlock").hidden = hideUnlock;
+    this.$("unlock").disabled = Boolean(this.busy) || !supported || !this.info.eligible || !hasOriginKey;
+    this.$("content").hidden = !showOriginCard && hideUnlock;
     this.renderAddDrawer();
   }
   async ceremony(registering) {
@@ -1224,4 +1231,6 @@ class YalePasskeyPanel extends HTMLElement {
     finally { this.busy = false; await this.refresh(); this.updateNotice(notice, tone); }
   }
 }
-customElements.define("yale-passkey-panel", YalePasskeyPanel);
+if (!customElements.get?.("yale-passkey-panel")) {
+  customElements.define("yale-passkey-panel", YalePasskeyPanel);
+}
