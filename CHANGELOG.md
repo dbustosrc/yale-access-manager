@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-beta.1
+
+- Add an optional standalone Android strong-biometric approval prototype with administrator-confirmed device enrolment, revocation and app-private HTTPS trust.
+- Open approval requests in the Android app through explicit package-qualified notification intents; no browser ceremony or Companion source changes are required.
+- Share the existing person, account, Yale state/schedule and Bluetooth authorization policy with passkeys. Preserve PIN management and default native approvals to dry run without unlocking.
+- Add bounded, one-use native proof endpoints and synthetic coverage for enrolment, expiry, replay, revocation and permission changes. Real-phone biometric, notification and TLS acceptance remains pending.
+
 ## 0.4.0
 
 - Add optional passkey registration, self-service revocation and verified unlocking in the Yale Access sidebar panel, with English and Spanish messages.

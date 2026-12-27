@@ -76,8 +76,95 @@ def bluetooth_target(hass, entity_id: str, mac: str):
     return entity
 
 
-class PasskeyUnlock:
-    """All approvals terminate here; no caller-supplied user, action or target."""
+class AccessPolicy:
+    """One eligibility policy and Bluetooth dispatcher for every proof method."""
+
+    event_prefix = "passkey_unlock"
+
+    def linked_access(self, user_id):
+        links = {**self.manager.accesses, **self.manager.external_links}
+        found = []
+        for key, record in links.items():
+            person_id = self.manager.person_entity(key)
+            state = self.hass.states.get(person_id) if person_id else None
+            if state and state.attributes.get("user_id") == user_id:
+                found.append((key, record, person_id))
+        if len(found) != 1:
+            raise AccessError("access_not_linked" if not found else "ambiguous_person")
+        return found[0]
+
+    async def authorize(self, user_id):
+        """Caller holds manager.operation_lock; resolve identity after fresh Yale reads."""
+        self.ready()
+        self.linked_access(user_id)
+        self.manager.ensure_idle()
+        items = await self.manager.raw()
+        detail = await self.manager.api.detail(self.manager.lock_id)
+        user = await self.hass.auth.async_get_user(user_id)
+        self.ready()
+        if user is None or not user.is_active or user.system_generated:
+            raise AccessError("access_denied")
+        key, record, person_id = self.linked_access(user_id)
+        if record.get("lease"):
+            raise AccessError("active_code_lease")
+        if key in self.manager.accesses:
+            pin = self.manager.owned(items, key)
+        else:
+            matches = [item for item in items if f"external:{item.get('_id', '')}" == key]
+            if len(matches) != 1:
+                raise AccessError("access_inactive")
+            pin = matches[0]
+        if pin is None:
+            raise AccessError("access_inactive")
+        if not record.get("user_id") or record["user_id"] != pin.get("userID"):
+            raise AccessError("identity_changed")
+        require_current_access(pin, datetime.now(timezone.utc), detail.get("timeZone"))
+        target = bluetooth_target(self.hass, self.entity_id, detail.get("macAddress"))
+        if not user.permissions.check_entity(self.entity_id, POLICY_CONTROL):
+            raise AccessError("access_denied")
+        state = self.hass.states.get(self.entity_id)
+        if state is None or state.state not in ("locked", "unlocked"):
+            raise AccessError("bluetooth_unavailable")
+        return {"access_id": key, "yale_user_id": record["user_id"], "person_entity_id": person_id,
+                "person_unique_id": record["person_unique_id"], "metadata": saved(pin),
+                "bluetooth_registry_id": target.id}
+
+    async def dispatch(self, snapshot, context):
+        """A service return is not physical confirmation; no cloud fallback or retry."""
+        self.ready()
+        if self.hass.states.get(self.entity_id).state == "unlocked":
+            return {"status": "already_unlocked"}
+        observed = self.hass.loop.create_future()
+
+        @callback
+        def changed(event):
+            state = event.data.get("new_state")
+            if state and state.state == "unlocked" and not observed.done():
+                observed.set_result(True)
+
+        cancel = async_track_state_change_event(self.hass, [self.entity_id], changed)
+        status = "unconfirmed"
+        try:
+            async with asyncio.timeout(CONFIRM_SECONDS):
+                await self.hass.services.async_call("lock", "unlock", {"entity_id": self.entity_id}, blocking=True,
+                                                   context=Context(user_id=context.user_id, parent_id=context.id))
+                if self.hass.states.get(self.entity_id).state == "unlocked":
+                    status = "unlocked"
+                else:
+                    await observed
+                    status = "unlocked"
+        except Exception as exc:
+            _LOGGER.warning("Bluetooth unlock result unconfirmed (%s); inspect lock state before another request", type(exc).__name__)
+        finally:
+            cancel()
+            if not observed.done():
+                observed.cancel()
+        self.manager.emit(snapshot["access_id"], f"{self.event_prefix}_{'confirmed' if status == 'unlocked' else 'unconfirmed'}")
+        return {"status": status}
+
+
+class PasskeyUnlock(AccessPolicy):
+    """User-bound WebAuthn ceremonies using the common access policy."""
 
     def __init__(self, manager, *, store=None):
         self.manager, self.hass, self.entry = manager, manager.hass, manager.entry
@@ -124,56 +211,6 @@ class PasskeyUnlock:
                 or not options.get("passkey_enabled") or options.get("passkey_origin") != self.origin
                 or options.get("bluetooth_entity_id") != self.entity_id):
             raise AccessError("unlock_not_ready")
-
-    def linked_access(self, user_id):
-        links = {**self.manager.accesses, **self.manager.external_links}
-        found = []
-        for key, record in links.items():
-            person_id = self.manager.person_entity(key)
-            state = self.hass.states.get(person_id) if person_id else None
-            if state and state.attributes.get("user_id") == user_id:
-                found.append((key, record, person_id))
-        if len(found) != 1:
-            raise AccessError("access_not_linked" if not found else "ambiguous_person")
-        return found[0]
-
-    async def authorize(self, user_id):
-        """Caller holds manager.operation_lock; re-read Yale and resolve links last."""
-        self.ready()
-        self.linked_access(user_id)  # Reject unlinked users before cloud reads or a prompt.
-        self.manager.ensure_idle()
-        items = await self.manager.raw()
-        detail = await self.manager.api.detail(self.manager.lock_id)
-        user = await self.hass.auth.async_get_user(user_id)
-        self.ready()
-        if user is None or not user.is_active or user.system_generated:
-            raise AccessError("access_denied")
-        key, record, person_id = self.linked_access(user_id)
-        if record.get("lease"):
-            # The existing one-use PIN flow owns consumption/revocation until its lease finishes.
-            raise AccessError("active_code_lease")
-        if key in self.manager.accesses:
-            pin = self.manager.owned(items, key)
-        else:
-            matches = [item for item in items if f"external:{item.get('_id', '')}" == key]
-            if len(matches) != 1:
-                raise AccessError("access_inactive")
-            pin = matches[0]
-        if pin is None:
-            raise AccessError("access_inactive")
-        if not record.get("user_id") or record["user_id"] != pin.get("userID"):
-            raise AccessError("identity_changed")
-        now = datetime.now(timezone.utc)
-        require_current_access(pin, now, detail.get("timeZone"))
-        target = bluetooth_target(self.hass, self.entity_id, detail.get("macAddress"))
-        if not user.permissions.check_entity(self.entity_id, POLICY_CONTROL):
-            raise AccessError("access_denied")
-        state = self.hass.states.get(self.entity_id)
-        if state is None or state.state not in ("locked", "unlocked"):
-            raise AccessError("bluetooth_unavailable")
-        return {"access_id": key, "yale_user_id": record["user_id"], "person_entity_id": person_id,
-                "person_unique_id": record["person_unique_id"], "metadata": saved(pin),
-                "bluetooth_registry_id": target.id}
 
     def list_credentials(self, user_id):
         return [{"credential_id": key, "name": record["name"], "origin": record["origin"]}
@@ -281,37 +318,3 @@ class PasskeyUnlock:
             self.pending = {key: value for key, value in self.pending.items() if value["user_id"] != user_id}
             await self.save()
             return {"status": "revoked"}
-
-    async def dispatch(self, snapshot, context):
-        """A service return is not physical confirmation; no cloud fallback or retry."""
-        self.ready()
-        if self.hass.states.get(self.entity_id).state == "unlocked":
-            return {"status": "already_unlocked"}
-        observed = self.hass.loop.create_future()
-
-        @callback
-        def changed(event):
-            state = event.data.get("new_state")
-            if state and state.state == "unlocked" and not observed.done():
-                observed.set_result(True)
-
-        cancel = async_track_state_change_event(self.hass, [self.entity_id], changed)
-        status = "unconfirmed"
-        try:
-            async with asyncio.timeout(CONFIRM_SECONDS):
-                await self.hass.services.async_call("lock", "unlock", {"entity_id": self.entity_id}, blocking=True,
-                                                   context=Context(user_id=context.user_id, parent_id=context.id))
-                if self.hass.states.get(self.entity_id).state == "unlocked":
-                    status = "unlocked"
-                else:
-                    await observed
-                    status = "unlocked"
-        except Exception as exc:
-            _LOGGER.warning("Bluetooth unlock result unconfirmed (%s); inspect lock state before another request", type(exc).__name__)
-        finally:
-            cancel()
-            if not observed.done():
-                observed.cancel()
-        kind = "passkey_unlock_confirmed" if status == "unlocked" else "passkey_unlock_unconfirmed"
-        self.manager.emit(snapshot["access_id"], kind)
-        return {"status": status}

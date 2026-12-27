@@ -294,6 +294,18 @@ begin_visit:
           mode: box
           unit_of_measurement: min
 
+request_native_unlock:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: yale_access_manager
+    credential_id:
+      required: true
+      selector:
+        text:
+
 end_visit:
   fields:
     device_id:

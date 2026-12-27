@@ -50,6 +50,7 @@ class AccessManager(DataUpdateCoordinator[dict]):
         self.history_gap = False
         self.identity_problem = False
         self.passkey_error = None
+        self.native_error = None
         self.problem = False
         self._saved_data = None
         self._cancel_timer = None
@@ -171,7 +172,7 @@ class AccessManager(DataUpdateCoordinator[dict]):
                  "identity_changed": self.identity_problem, "invalid_link": invalid_links,
                  "history_unavailable": bool(self.history_error), "history_gap": self.history_gap, "cloud_unavailable": bool(self.last_error),
                  "notification_unconfirmed": any(record.get("lease") and record.get("notification_status") in ("unconfirmed", "failed") for record in self.accesses.values()),
-                 "passkey_setup_failed": self.passkey_error is not None}
+                 "passkey_setup_failed": self.passkey_error is not None, "native_setup_failed": self.native_error is not None}
         for kind, active in flags.items():
             issue_id = f"{self.entry.entry_id}_{kind}"
             if active:
@@ -518,7 +519,8 @@ class AccessManager(DataUpdateCoordinator[dict]):
     def notification_service(self, access_id: str) -> str:
         person_id = self.person_entity(access_id)
         state = self.hass.states.get(person_id) if person_id else None
-        phone = self.hass.config_entries.async_get_entry(self.accesses[access_id].get("notification_entry_id"))
+        record = self.accesses.get(access_id, self.external_links.get(access_id, {}))
+        phone = self.hass.config_entries.async_get_entry(record.get("notification_entry_id"))
         if (state is None or not state.attributes.get("user_id") or phone is None
                 or phone.domain != "mobile_app" or phone.state is not ConfigEntryState.LOADED
                 or phone.data.get("user_id") != state.attributes["user_id"]):

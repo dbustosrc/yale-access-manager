@@ -7,6 +7,11 @@ required. Existing August and Yale Access Bluetooth lock control stays in place.
 Optional **passkey unlocking** adds an integration-owned panel that verifies the
 signed-in user's current Yale access before sending one local Bluetooth unlock.
 
+The **0.5.0-beta.1 native Android prototype** adds a separate strong-biometric
+device-signature path, app-private certificate trust and direct-to-app approval
+notifications. It defaults to dry run and requires a separately installed APK.
+See [native Android prototype](docs/android-prototype.md) for enrolment and limits.
+
 ## Requirements
 
 - Home Assistant **2026.9.4 or newer** and HACS.

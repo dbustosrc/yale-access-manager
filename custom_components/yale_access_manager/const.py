@@ -8,7 +8,8 @@ CONF_LOCK = "lock_id"
 ACCESS_TYPES = ("always", "temporary", "recurring")
 DAYS = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 EVENT_TYPES = ("created", "updated", "disabled", "enabled", "keypad_unlock", "issued", "consumed", "expired", "deleted", "delivery_confirmed",
-               "passkey_unlock_confirmed", "passkey_unlock_unconfirmed")
+               "passkey_unlock_confirmed", "passkey_unlock_unconfirmed", "native_approval_verified",
+               "native_unlock_confirmed", "native_unlock_unconfirmed")
 
 
 class AccessError(Exception):
