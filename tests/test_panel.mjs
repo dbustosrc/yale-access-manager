@@ -297,3 +297,18 @@ test("supported browser hides unlock button until a passkey exists for the activ
   assert.equal(panel.$("content").hidden, true);
   assert.equal(panel.$("add-toggle").hidden, false);
 });
+
+test("biometric emblem runs init on entry, ok on unlock approval, and err with shake on rejection", async () => {
+  const { panel } = await fixture();
+  assert.equal(panel.$("emblem").attrs["data-fp-state"], "init");
+
+  await panel.ceremony(false);
+  assert.equal(panel.$("emblem").attrs["data-fp-state"], "ok");
+  assert.equal(panel.$("emblem").attrs["data-tone"], "ok");
+
+  const rejected = await fixture({ cancel: true });
+  await rejected.panel.ceremony(false);
+  assert.equal(rejected.panel.$("emblem").attrs["data-fp-state"], "err");
+  assert.equal(rejected.panel.$("emblem").attrs["data-tone"], "danger");
+  assert.equal(rejected.panel.$("emblem").attrs["data-shake"], "true");
+});

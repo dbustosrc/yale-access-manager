@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.4
+
+- Refine the panel visual architecture on a strict 8-point spacing scale and 7-step `rem` typographic scale, with Yale Access teal identity accents, a single subtle top ambient wash, and frosted glass reserved for floating menus, toasts, and modal dialogs.
+- Unify state-driven border hierarchy across access cards (`active`, `disabled`, `pending`, and `expired`) and uniform perimeter framing on active navigation tabs.
+- Add a native SVG biometric ridge-trace animation to the `My access` emblem with initial entry draw, resting static form, green checkmark on approval, and red shake with cross on rejection (zero external dependencies, respecting `prefers-reduced-motion`).
+- Fix the brief overlap glitch when switching between `Temporary`, `Permanent`, and `Weekly` access types inside the access editor modal by using entry-only transitions.
+- Enforce `44px` minimum tap targets on mobile/touch viewports, `cursor: not-allowed` on disabled controls, visible `:focus-visible` outlines on inputs, and explicit avatar image dimensions.
+
 ## 0.6.3
 
 - Hide the permanently disabled `Verify and unlock` and `Add passkey` buttons in `My access` when passkeys cannot be used in the current browser or WebView (or before any passkey is registered for the active origin), leaving a single clear primary action.
